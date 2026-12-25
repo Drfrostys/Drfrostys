@@ -1,0 +1,25 @@
+name: Caption Checklist
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Caption engine and CLI
+        working-directory: caption-checklist
+        run: |
+          node --check ui.js
+          npm test
+          node cli.js examples/lesson.vtt examples/translation.srt --json

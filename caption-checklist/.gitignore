@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+.DS_Store
+.env*
+*.srt
+*.vtt
+report*.json
+!examples/*.vtt
+!examples/*.srt

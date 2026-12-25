@@ -1,0 +1,57 @@
+# Caption Checklist
+
+Inspect subtitle timing and readability, compare two language tracks, and save the findings as JSON. The browser version runs locally and has no upload service or analytics. The command line and JavaScript API use the same rules.
+
+## Open it
+
+Extract the [repository ZIP](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip). Open `caption-checklist/index.html` in a modern browser. Keep `check.js` and `ui.js` next to it. No installation needed. For the CLI use Node.js 20 or newer.
+
+The included English and Arabic example has four warnings. A long line exceeds the configured width, two cues overlap by 200 ms, one translation ends 600 ms early, and one English cue has no partner. Choose **Alignment** to isolate the last two. Selecting a line number takes you to the timing entry.
+
+**Français.** Ouvrez `index.html` après extraction. Chargez les sous-titres dans A et la traduction dans B. Cliquez sur un numéro pour retrouver la ligne concernée. Enregistrez chaque piste modifiée séparément.
+
+**العربية.** بعد فك الضغط افتح ملف `index.html`. ضع النص الأصلي في الخانة A والترجمة في الخانة B. اضغط على رقم السطر للانتقال إليه واحفظ كل ملف بعد التعديل. التقرير لا يتضمن نصوص الدرس.
+
+## Command line
+
+Run these commands from the caption-checklist directory.
+
+```sh
+node cli.js examples/lesson.vtt examples/translation.srt
+node cli.js examples/lesson.vtt --json > report.json
+node cli.js --maxCps 16 --maxWidth 38 --minDuration 800 --tolerance 250 examples/lesson.vtt
+node cli.js - --strict < examples/translation.srt
+npm test
+```
+
+Exit 0 means the input passed. Exit 1 means errors were found, or warnings were found with `--strict`. Exit 2 indicates a file or argument problem. A single dash reads stdin. Use `--` before a filename that begins with a dash.
+
+## Reuse the checker
+
+```js
+const {check} = require('./check.js')
+const track = '00:00.000 --> 00:00.500\nBonjour'
+const {issues, summary} = check(track, null, {minDuration: 800})
+console.log(summary, issues.map(i => [i.track, i.line, i.code]))
+```
+
+The report gives track labels, one-based source lines, start times in milliseconds where available, and diagnostic details. It omits filenames, IDs and caption text. Timing and line counts can still be sensitive. Inspect the report before sharing it.
+
+## How to read the results
+
+| Check | Default or behavior |
+| --- | --- |
+| Timing | Invalid timestamps, end before start, out-of-order cues, overlaps |
+| Pace | Warn under 700 ms or above 20 visible characters per second |
+| Layout | Warn above 42 characters on one line or over two nonempty lines |
+| Pairing | Greedy, one-to-one comparison in time order. Pair intervals that overlap or start within 300 ms |
+| Offset | Flag a matched pair if either endpoint differs by more than 300 ms |
+| Text | Count grapheme clusters with Intl.Segmenter. Ignore simple inline tags and directional marks |
+
+The defaults are adjustable heuristics. A speaker change or a split translation can produce an intentional warning. The tool cannot assess translation accuracy. It accepts common UTF-8 WebVTT and SubRip blocks separated by blank lines. Each timestamp needs three fractional digits. Positioning and styling are outside the checks. A malformed block may yield more than one finding. Use the original subtitle file to verify any proposed edit.
+
+The browser accepts files up to 4 MB. The library limits each track to 4 million characters and individual payload lines to 8192 characters. Saving a track writes the editor contents in UTF-8 with normalized line endings. Always keep the original.
+
+## Development
+
+Add an invented example and a regression test before changing a rule. Do not include real course files, credentials or private URLs. The project is MIT licensed. Initial implementation and tests were developed with Codex assistance.

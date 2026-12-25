@@ -2,6 +2,14 @@
 
 I build small tools for studying in more than one language. I’m especially interested in the places where Arabic, French and English share a screen, from a mixed-direction subtitle to a flashcard that still makes sense when it’s exported.
 
+## [Caption Checklist](./caption-checklist)
+
+Review two subtitle tracks side by side, spot missing cues and timing drift, and export a report without the lesson text. It runs offline and has a JavaScript API and CLI for automated checks.
+
+[Download the ZIP](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip) · [How to run it](./caption-checklist/README.md) · [Test results](https://github.com/Drfrostys/Drfrostys/actions/workflows/captions.yml)
+
+After extraction, open `caption-checklist/index.html`. Try the built-in English and Arabic example, then choose **Alignment** to find the missing translation.
+
 ## Open Study Tools
 
 [Explore the project](https://github.com/Hadakanaakhoya/open-study-tools) · [Download the offline kit](https://github.com/Hadakanaakhoya/open-study-tools/raw/refs/heads/main/releases/open-study-tools-1.0.0.zip) · [العربية](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/ar.md) · [Français](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/fr.md)
