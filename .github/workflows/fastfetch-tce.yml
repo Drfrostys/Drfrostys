@@ -59,7 +59,7 @@ jobs:
           set -o pipefail
           ./build/fastfetch --format json | python3 -m json.tool > /dev/null
           ./build/fastfetch -c upstream/presets/all.jsonc --stat false > /dev/null
-      - name: Check the formatting of every added C line
+      - name: Compare whole-file clang-format changes against upstream
         working-directory: upstream
         run: |
           # BreakBeforeCloseBracketBracedList requires clang-format 22 or newer.
