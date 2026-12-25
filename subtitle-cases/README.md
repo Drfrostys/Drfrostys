@@ -1,11 +1,11 @@
 # Subtitle regression cases
 
-Small test cases and proposed fixes for two existing bug reports. The patches include regression tests in each project's own test framework. This directory is independent of the upstream maintainers. A proposed patch here does not imply upstream acceptance.
+This directory contains two bug reproductions and a proposed subtitle module for [KalkuNet](#kalkunet-media-utilities). Each patch includes tests in the target project's own framework. [Our workflow](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718) applies the patches to specific upstream revisions. Follow the pull request links for maintainer reviews and merge status.
 
-| Case | Reproduction | Proposed change |
-| --- | --- | --- |
-| [subtitle.js #103](https://github.com/gsantiago/subtitle.js/issues/103) | Formatting 24 hours wraps to midnight and produces a millisecond field eight digits long. | [Compute elapsed time directly](./subtitle.js.patch) |
-| [node-webvtt #183](https://github.com/osk/node-webvtt/issues/183) | Rendering a null identifier throws. Numeric IDs, including zero, disappear. | [Skip only null or empty identifiers](./node-webvtt.patch) |
+| Case | Reproduction | Proposed change | Review |
+| --- | --- | --- | --- |
+| [subtitle.js #103](https://github.com/gsantiago/subtitle.js/issues/103) | Formatting 24 hours wraps to midnight and produces a millisecond field eight digits long. | [Compute elapsed time directly](./subtitle.js.patch) | [PR #104](https://github.com/gsantiago/subtitle.js/pull/104) |
+| [node-webvtt #183](https://github.com/osk/node-webvtt/issues/183) | Rendering a null identifier throws. Numeric IDs, including zero, disappear. | [Skip only null or empty identifiers](./node-webvtt.patch) | [PR #184](https://github.com/osk/node-webvtt/pull/184) |
 
 ## Run locally
 
