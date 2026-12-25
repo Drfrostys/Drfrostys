@@ -1,8 +1,22 @@
 # Drfrostys
 
-I build offline tools for people who need to work with logs, spreadsheets and multilingual lessons. The browser apps run without an account. Each one also has a command-line interface.
+I build offline tools for sharing bug reports, comparing spreadsheets and studying multilingual lessons.
 
-## Two tools to try
+## [PixelCover](https://github.com/Drfrostys/pixelcover) · Redact a screenshot before sharing it
+
+[**Try the live demo**](https://drfrostys.github.io/pixelcover/) · [Download the offline app](https://github.com/Drfrostys/pixelcover/releases/download/v1.0.0/pixelcover-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/pixelcover/releases/tag/v1.0.0)
+
+| Before · sample screenshot | After · exported PNG |
+| --- | --- |
+| [![Invented diagnostic screenshot with an email, device code and file path](https://raw.githubusercontent.com/Drfrostys/pixelcover/34a8ae9703de0270b6838bcda6098a443fcd02aa/docs/example-before.png)](https://drfrostys.github.io/pixelcover/) | [![The same screenshot with the three sample values covered](https://raw.githubusercontent.com/Drfrostys/pixelcover/34a8ae9703de0270b6838bcda6098a443fcd02aa/docs/example-after.png)](https://drfrostys.github.io/pixelcover/) |
+
+Choose **Before / After** and drag the divider to see which details the covers hide. For your own screenshot, draw the covers yourself and check **Export Preview** before sharing. The app runs in your browser in English, French and Arabic.
+
+[Essayer en français](https://drfrostys.github.io/pixelcover/) · Sélectionnez **FR** pour masquer les informations sensibles d’une capture d’écran.
+
+<p lang="ar" dir="rtl"><a href="https://drfrostys.github.io/pixelcover/">جرّب الأداة بالعربية</a> · اختر «عربي» لإخفاء المعلومات الحساسة في لقطة الشاشة قبل مشاركتها.</p>
+
+## Tools for logs and spreadsheets
 
 | [PasteWard](https://github.com/Drfrostys/pasteward) | [SheetPair](https://github.com/Drfrostys/sheetpair) |
 | --- | --- |
@@ -10,7 +24,7 @@ I build offline tools for people who need to work with logs, spreadsheets and mu
 | [Try the log example](https://rawcdn.githack.com/Drfrostys/pasteward/17b677bf6adee0593334ca7c164b0aa29c7313d3/index.html) · [Download ZIP](https://github.com/Drfrostys/pasteward/archive/refs/heads/main.zip) | [Try the inventory example](https://rawcdn.githack.com/Drfrostys/sheetpair/497717f2cb426eb9a3119aaaaed0f5b0d700cd72/index.html) · [Download ZIP](https://github.com/Drfrostys/sheetpair/archive/refs/heads/main.zip) |
 | [![PasteWard checks](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml) | [![SheetPair checks](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml) |
 
-The demos use invented data and a third-party CDN. For private work, inspect the downloaded source and open `index.html` locally. Run `npm run build` to make a single portable file.
+The PasteWard and SheetPair demos use invented data and a third-party CDN. For private work, inspect the downloaded source and open `index.html` locally. Run `npm run build` to make a single portable file.
 
 **Français** · Masquez les données sensibles d’un journal ou comparez deux fichiers CSV hors ligne.
 
@@ -57,4 +71,4 @@ Turn a caption into a flashcard and fit a lesson into your weekly schedule. Incl
 
 ## Share a real use case
 
-If you use the checker in a course, translation workflow or open-source project, [share what worked or where it failed](https://github.com/Drfrostys/Drfrostys/issues). Small, invented examples are easiest to reproduce. Keep course materials, credentials and private links out of public reports.
+[Report a PixelCover issue](https://github.com/Drfrostys/pixelcover/issues) or [share feedback on the other tools](https://github.com/Drfrostys/Drfrostys/issues). Include the steps you tried and what you expected to see. Use invented examples and keep private screenshots, credentials and course materials out of public reports.
