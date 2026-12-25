@@ -1,10 +1,21 @@
-- 👋 Hi, I’m @Drfrostys
-- 👀 I’m interested in ...
-- 🌱 I’m currently learning ...
-- 💞️ I’m looking to collaborate on ...
-- 📫 How to reach me ...
+# Hi, I’m Drfrostys
 
-<!---
-Drfrostys/Drfrostys is a ✨ special ✨ repository because its `README.md` (this file) appears on your GitHub profile.
-You can click the Preview link to take a look at your changes.
---->
+I build small tools for studying in more than one language. I’m especially interested in the places where Arabic, French and English share a screen, from a mixed-direction subtitle to a flashcard that still makes sense when it’s exported.
+
+## Open Study Tools
+
+[Explore the project](https://github.com/Hadakanaakhoya/open-study-tools) · [Download the offline kit](https://github.com/Hadakanaakhoya/open-study-tools/raw/refs/heads/main/releases/open-study-tools-1.0.0.zip) · [العربية](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/ar.md) · [Français](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/fr.md)
+
+A browser workspace for turning SRT and WebVTT captions into notes and flashcards, then fitting the lessons into a calendar. It includes a Node.js CLI for batch work. You can run the HTML edition offline.
+
+**Try it in Arabic.** Open the example transcript and use **+ Card** on the line below. Hide the final word, then reveal it in the Flashcards tab.
+
+<p dir="rtl" lang="ar">للإلكترون شحنة سالبة.</p>
+
+## What I’m working on
+
+- Keeping subtitle timing accurate across long recordings and format conversions.
+- Making text exports work well when a line contains both Arabic and Latin scripts.
+- Writing regression tests with small, original examples that anyone can run.
+
+If you’ve found a file that behaves differently across players, [share a minimal example](https://github.com/Hadakanaakhoya/open-study-tools/issues) with made-up text, the player name, and what you expected to see. Please leave out private course files and signed links.
