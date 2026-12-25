@@ -1,0 +1,57 @@
+name: npm engine badge
+on:
+  push:
+    paths:
+      - 'shields-engine/**'
+      - '.github/workflows/shields-engine.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  badge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: upstream
+        shell: bash
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: badges/shields
+          ref: 07ee5e5523abe74aaa4560ada729d199cb4dbac6
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check and apply the two-file patch
+        run: |
+          git apply --check ../shields-engine/engine.patch
+          git apply --index ../shields-engine/engine.patch
+          git diff --cached --check
+      - name: Install dependencies from the lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check formatting and lint the new service
+        run: |
+          node_modules/.bin/prettier --check services/npm/npm-engine.*.js
+          node_modules/.bin/eslint services/npm/npm-engine.*.js
+      - name: Generate the OpenAPI definitions
+        run: npm run pretest
+      - name: Run npm engine badge service tests
+        run: |
+          npm run test:services -- --only=NpmEngine --forbid-pending --timeout=20000
+      - name: Run the Shields core suite
+        run: npm run test:core
+      - name: Run the badge package tests and type checks
+        run: |
+          npm run test:package
+          npm run check-types:package
