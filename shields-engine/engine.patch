@@ -48,7 +48,7 @@ new file mode 100644
 +
 +  static render({ engine, engines }) {
 +    if (!engines || !Object.hasOwn(engines, engine)) {
-+      return { label: engine, message: 'not specified', color: 'lightgray' }
++      return { label: engine, message: 'not specified', color: 'lightgrey' }
 +    }
 +    return { label: engine, message: engines[engine], color: 'blue' }
 +  }
@@ -98,7 +98,7 @@ new file mode 100644
 +    nock('https://registry.npmjs.org').get('/example/latest').reply(200, {}),
 +  )
 +  .get('/example/npm.json')
-+  .expectBadge({ label: 'npm', message: 'not specified', color: 'lightgray' })
++  .expectBadge({ label: 'npm', message: 'not specified', color: 'lightgrey' })
 +
 +t.create('does not treat inherited properties as declared engines')
 +  .intercept(nock =>
@@ -110,5 +110,5 @@ new file mode 100644
 +  .expectBadge({
 +    label: 'constructor',
 +    message: 'not specified',
-+    color: 'lightgray',
++    color: 'lightgrey',
 +  })

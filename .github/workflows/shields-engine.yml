@@ -56,12 +56,16 @@ jobs:
       - name: Run npm engine badge service tests
         run: |
           npm run test:services -- --only=NpmEngine --fail-zero --timeout=20000 2>&1 | tee "$RUNNER_TEMP/service.log" || {
-            grep -iE 'failing|AssertionError|expected |error:|failures|[1-9]\) ' "$RUNNER_TEMP/service.log" | head -6 | cut -c1-180 | sed 's/^/::error::/'
+            tail -45 "$RUNNER_TEMP/service.log" | sed -E 's/^[[:space:]]+//; /^at /d; /^$/d' | cut -c1-160 | paste -sd ' ' - | sed 's/^/::error::/'
             exit 1
           }
           grep -E '5 passing' "$RUNNER_TEMP/service.log"
       - name: Run the Shields core suite
-        run: npm run test:core
+        run: |
+          npm run test:core 2>&1 | tee "$RUNNER_TEMP/core.log" || {
+            grep -iE 'failing|AssertionError|expected |error:' "$RUNNER_TEMP/core.log" | tail -4 | cut -c1-150 | sed 's/^/::error::/'
+            exit 1
+          }
       - name: Run the badge package tests and type checks
         run: |
           npm run test:package
