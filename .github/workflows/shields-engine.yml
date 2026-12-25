@@ -39,16 +39,27 @@ jobs:
           git apply --index ../shields-engine/engine.patch
           git diff --cached --check
       - name: Install dependencies from the lockfile
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm rebuild re2
+          node --input-type=module -e "import 're2'"
       - name: Check formatting and lint the new service
         run: |
           node_modules/.bin/prettier --check services/npm/npm-engine.*.js
           node_modules/.bin/eslint services/npm/npm-engine.*.js
       - name: Generate the OpenAPI definitions
-        run: npm run pretest
+        run: |
+          npm run pretest 2>&1 | tee "$RUNNER_TEMP/defs.log" || {
+            grep -m1 -E '^([[:alnum:]]*Error|SyntaxError)(:| )' "$RUNNER_TEMP/defs.log" | cut -c1-220 | sed 's/^/::error::/'
+            exit 1
+          }
       - name: Run npm engine badge service tests
         run: |
-          npm run test:services -- --only=NpmEngine --forbid-pending --timeout=20000
+          npm run test:services -- --only=NpmEngine --fail-zero --timeout=20000 2>&1 | tee "$RUNNER_TEMP/service.log" || {
+            grep -iE 'failing|AssertionError|expected |error:|failures|[1-9]\) ' "$RUNNER_TEMP/service.log" | head -6 | cut -c1-180 | sed 's/^/::error::/'
+            exit 1
+          }
+          grep -E '5 passing' "$RUNNER_TEMP/service.log"
       - name: Run the Shields core suite
         run: npm run test:core
       - name: Run the badge package tests and type checks

@@ -14,6 +14,7 @@ cd upstream
 git checkout --detach 07ee5e5523abe74aaa4560ada729d199cb4dbac6
 git apply ../engine.patch
 npm ci --ignore-scripts
+npm rebuild re2
 npm run pretest
 npm run test:services -- --only=NpmEngine
 ```
