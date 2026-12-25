@@ -1,0 +1,30 @@
+name: Caption Checklist report
+description: Share a subtitle issue or a real use of the checker.
+title: "[Captions] "
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Please use invented captions and leave out private course files, signed download links and personal data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to share?
+      options:
+        - Timing or matching problem
+        - Text display or language support
+        - Command-line or API integration
+        - Teaching or translation workflow
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What did you try, and how did it go?
+      description: Mention the browser or Node version and format when relevant. A short, made-up example can help us reproduce a bug.
+    validations:
+      required: true
+  - type: input
+    id: downstream
+    attributes:
+      label: Optional public integration
+      description: If your open-source project uses the checker, you can link to the code that uses it.

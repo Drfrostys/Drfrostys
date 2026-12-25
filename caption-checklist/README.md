@@ -2,6 +2,12 @@
 
 Inspect subtitle timing and readability, compare two language tracks, and save the findings as JSON. The browser version runs locally and has no upload service or analytics. The command line and JavaScript API use the same rules.
 
+**[Try the 14-second demo](https://rawcdn.githack.com/Drfrostys/Drfrostys/fef5b6b006de4895614d06a4947ebcf23cb9dba6/caption-checklist/index.html)** · [Download](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip) · [Automated checks](https://github.com/Drfrostys/Drfrostys/actions/workflows/captions.yml)
+
+[![English and Arabic captions on a shared clock](preview.jpg)](https://rawcdn.githack.com/Drfrostys/Drfrostys/fef5b6b006de4895614d06a4947ebcf23cb9dba6/caption-checklist/index.html)
+
+The sample runs on a public CDN. Select **Open the page** if its notice appears. Use the local copy for private files.
+
 ## Open it
 
 Extract the [repository ZIP](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip). Open `caption-checklist/index.html` in a modern browser. Keep `check.js` and `ui.js` next to it. No installation needed. For the CLI use Node.js 20 or newer.

@@ -1,33 +1,37 @@
-# Hi, I’m Drfrostys
+# Drfrostys
 
-I build small tools for studying in more than one language. I’m especially interested in the places where Arabic, French and English share a screen, from a mixed-direction subtitle to a flashcard that still makes sense when it’s exported.
+I make tools for studying across languages. My current focus is on Arabic, English and French subtitles, especially the small timing and text problems that make a lesson hard to follow.
 
-## [Caption Checklist](./caption-checklist)
+## [Caption Checklist](https://github.com/Drfrostys/Drfrostys/tree/main/caption-checklist)
 
-Review two subtitle tracks side by side, spot missing cues and timing drift, and export a report without the lesson text. It runs offline and has a JavaScript API and CLI for automated checks.
+**[Try the bilingual demo](https://rawcdn.githack.com/Drfrostys/Drfrostys/fef5b6b006de4895614d06a4947ebcf23cb9dba6/caption-checklist/index.html)** · [Download for offline use](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip) · [CLI and JavaScript guide](https://github.com/Drfrostys/Drfrostys/blob/main/caption-checklist/README.md)
 
-[Download the ZIP](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip) · [How to run it](./caption-checklist/README.md) · [Test results](https://github.com/Drfrostys/Drfrostys/actions/workflows/captions.yml)
+[![Timing preview with the English and Arabic lines for “The moon reflects sunlight”, over a two-track timeline with a 600 ms delay](https://raw.githubusercontent.com/Drfrostys/Drfrostys/fef5b6b006de4895614d06a4947ebcf23cb9dba6/caption-checklist/preview.jpg)](https://rawcdn.githack.com/Drfrostys/Drfrostys/fef5b6b006de4895614d06a4947ebcf23cb9dba6/caption-checklist/index.html)
 
-After extraction, open `caption-checklist/index.html`. Try the built-in English and Arabic example, then choose **Alignment** to find the missing translation.
+Try **Shift B by -600 ms**, then move to seven seconds. The timing now matches, but one translation is still missing. **Undo** lets you compare both versions.
 
-## Open Study Tools
+The demo uses a public CDN. Select **Open the page** if you see its notice. For private lessons, extract the ZIP and open `caption-checklist/index.html` locally. The app can export a diagnostic report without caption text or filenames.
 
-[Explore the project](https://github.com/Hadakanaakhoya/open-study-tools) · [Download the offline kit](https://github.com/Hadakanaakhoya/open-study-tools/raw/refs/heads/main/releases/open-study-tools-1.0.0.zip) · [العربية](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/ar.md) · [Français](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/fr.md)
+**Français** · Comparez deux pistes, corrigez le décalage et retrouvez les répliques sans traduction.
 
-A browser workspace for turning SRT and WebVTT captions into notes and flashcards, then fitting the lessons into a calendar. It includes a Node.js CLI for batch work. You can run the HTML edition offline.
+<p dir="rtl" lang="ar">قارن توقيت الترجمة العربية بالنص الأصلي، وصحّح التأخير، واكتشف الجمل التي لم تُترجم بعد.</p>
 
-**Try it in Arabic.** Open the example transcript and use **+ Card** on the line below. Hide the final word, then reveal it in the Flashcards tab.
+## Open-source contributions
 
-<p dir="rtl" lang="ar">للإلكترون شحنة سالبة.</p>
+| Project | Work |
+| --- | --- |
+| [KalkuNet #36](https://github.com/pingtux/kalkunet-core/pull/36) | Proposed a TypeScript parser, a time shift function and reading speed checks for SRT and WebVTT. |
+| [subtitle.js #103](https://github.com/gsantiago/subtitle.js/issues/103) | [Patch and tests](https://github.com/Drfrostys/Drfrostys/blob/main/subtitle-cases/subtitle.js.patch) for elapsed hours beyond 24. |
+| [node-webvtt #183](https://github.com/osk/node-webvtt/issues/183) | [Patch and tests](https://github.com/Drfrostys/Drfrostys/blob/main/subtitle-cases/node-webvtt.patch) for numeric and null cue identifiers. |
 
-## [Subtitle regression cases](./subtitle-cases)
+[Reproduce the cases](https://github.com/Drfrostys/Drfrostys/tree/main/subtitle-cases) · [Check the builds](https://github.com/Drfrostys/Drfrostys/actions/workflows/subtitle-cases.yml)
 
-Two reproducible bugs and proposed patches for open-source JavaScript subtitle libraries. One covers elapsed times after 24 hours. The other checks how numeric and missing WebVTT identifiers are saved. The [automated comparisons](https://github.com/Drfrostys/Drfrostys/actions/workflows/subtitle-cases.yml) run against pinned upstream revisions.
+## [Open Study Tools](https://github.com/Hadakanaakhoya/open-study-tools)
 
-## What I’m working on
+Turn a caption into a flashcard and fit a lesson into your weekly schedule. Includes a downloadable offline workspace, a command-line tool and an optional Chromium extension for enabled lesson downloads.
 
-- Keeping subtitle timing accurate across long recordings and format conversions.
-- Making text exports work well when a line contains both Arabic and Latin scripts.
-- Writing regression tests with small, original examples that anyone can run.
+[Download the kit](https://github.com/Hadakanaakhoya/open-study-tools/raw/refs/heads/main/releases/open-study-tools-1.0.0.zip) · [Guide en français](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/fr.md) · [دليل الاستخدام](https://github.com/Hadakanaakhoya/open-study-tools/blob/main/docs/ar.md)
 
-If you’ve found a file that behaves differently across players, [share a minimal example](https://github.com/Hadakanaakhoya/open-study-tools/issues) with made-up text, the player name, and what you expected to see. Please leave out private course files and signed links.
+## Share a real use case
+
+If you use the checker in a course, translation workflow or open-source project, [share what worked or where it failed](https://github.com/Drfrostys/Drfrostys/issues). Small, invented examples are easiest to reproduce. Keep course materials, credentials and private links out of public reports.
