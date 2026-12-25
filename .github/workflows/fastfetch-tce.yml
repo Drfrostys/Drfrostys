@@ -61,4 +61,8 @@ jobs:
           ./build/fastfetch -c upstream/presets/all.jsonc --stat false > /dev/null
       - name: Check formatting of the changed C files
         working-directory: upstream
-        run: git diff --name-only -z -- '*.c' '*.h' | xargs -0 clang-format-18 --dry-run --Werror
+        run: |
+          # BreakBeforeCloseBracketBracedList requires clang-format 22 or newer.
+          python3 -m venv "$RUNNER_TEMP/format"
+          "$RUNNER_TEMP/format/bin/pip" install --only-binary=:all: --no-deps clang-format==22.1.8
+          git diff --name-only -z -- '*.c' '*.h' | xargs -0 "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror
