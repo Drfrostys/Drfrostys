@@ -1,0 +1,60 @@
+diff --git a/packages/csv-parse/lib/api/index.js b/packages/csv-parse/lib/api/index.js
+index 602b084f6deb5b2fb4085b7b9ead3b423c694902..237a9b523c2a39767dad740202e8a4dcdd4b357b 100644
+--- a/packages/csv-parse/lib/api/index.js
++++ b/packages/csv-parse/lib/api/index.js
+@@ -243,6 +243,7 @@ const transform = function (original_options = {}) {
+               const isNextChrTrimable =
+                 rtrim && this.__isCharTrimable(buf, pos + quote.length);
+               const isNextChrComment =
++                comment_no_infix === false &&
+                 comment !== null &&
+                 this.__compareBytes(comment, buf, pos + quote.length, nextChr);
+               const isNextChrDelimiter = this.__isDelimiter(
+@@ -393,7 +394,8 @@ const transform = function (original_options = {}) {
+             if (
+               comment !== null &&
+               (comment_no_infix === false ||
+-                (this.state.record.length === 0 &&
++                (this.state.wasQuoting === false &&
++                  this.state.record.length === 0 &&
+                   this.state.field.length === 0))
+             ) {
+               const commentCount = this.__compareBytes(comment, buf, pos, chr);
+diff --git a/packages/csv-parse/test/option.comment_no_infix.ts b/packages/csv-parse/test/option.comment_no_infix.ts
+index 22b7fee9a83417b6f0bd7cf8b9d0e3d2388a60b1..1790565ff866257aca82a2f6e8b3ae29c28b0540 100644
+--- a/packages/csv-parse/test/option.comment_no_infix.ts
++++ b/packages/csv-parse/test/option.comment_no_infix.ts
+@@ -1,5 +1,6 @@
+ import "should";
+ import { parse } from "../lib/index.js";
++import { assert_error } from "./api.assert_error.js";
+
+ describe("Option `comment_no_infix`", function () {
+   it("validation", function () {
+@@ -39,6 +40,26 @@ describe("Option `comment_no_infix`", function () {
+     );
+   });
+
++  it("keeps a delimiter after an empty quoted field", function (next) {
++    parse(
++      '# skip\n""#second',
++      { comment: "#", comment_no_infix: true, delimiter: "#" },
++      (err, records) => {
++        if (err) return next(err);
++        records.should.eql([["", "second"]]);
++        next();
++      },
++    );
++  });
++
++  it("rejects an inline comment after a closing quote", function (next) {
++    parse('"value"#tail', { comment: "#", comment_no_infix: true }, (err) => {
++      if (!err) return next(Error("Expected an invalid closing quote"));
++      assert_error(err, { code: "CSV_INVALID_CLOSING_QUOTE" });
++      next();
++    });
++  });
++
+   it("with `false`", function (next) {
+     parse(
+       "a,b#,c",

@@ -1,0 +1,51 @@
+name: CSV comments after quoted fields
+on:
+  push:
+    paths:
+      - 'csv-comments/**'
+      - '.github/workflows/csv-comments.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: adaltas/node-csv
+          ref: 2a23e5d84896d9e726937aee005d641ee5e01239
+          persist-credentials: false
+          path: upstream
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reproduce the original behavior
+        run: node csv-comments/verify.mjs upstream original
+      - name: Apply the proposed fix
+        working-directory: upstream
+        run: |
+          git apply --check ../csv-comments/quoted-fields.patch
+          git apply ../csv-comments/quoted-fields.patch
+          git diff --check
+      - name: Check the synchronous parser and stream chunk boundaries
+        run: node csv-comments/verify.mjs upstream patched
+      - name: Install locked dependencies
+        working-directory: upstream
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build csv-parse
+        working-directory: upstream
+        run: npm run build --workspace=csv-parse
+      - name: Run csv-parse type checks and full test suite
+        working-directory: upstream
+        run: npm test --workspace=csv-parse
+      - name: Lint the two changed files
+        working-directory: upstream
+        run: node_modules/.bin/eslint packages/csv-parse/lib/api/index.js packages/csv-parse/test/option.comment_no_infix.ts
