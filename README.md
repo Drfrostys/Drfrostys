@@ -36,10 +36,9 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 
 ## Open-source contributions
 
-[Git path regression in jsdiff](https://github.com/Drfrostys/Drfrostys/tree/main/git-paths) · Reproduce a truncated filename with Git and compare the parser before and after the patch across 24 cases.
-
 | Pull request | What it changes | Tests |
 | --- | --- | --- |
+| [jsdiff #786](https://github.com/kpdecker/jsdiff/pull/786) | Keep filenames intact when a Git rename or copy contains a Unicode line or paragraph separator. | [24 Git cases](https://github.com/Drfrostys/Drfrostys/tree/main/git-paths) · [Full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51820048177/job/160204647673) |
 | [KalkuNet #36](https://github.com/pingtux/kalkunet-core/pull/36) | Parse SRT and WebVTT, shift cue times and measure reading speed. A letter and its combining mark count as one character. | [Types, tests and build](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183435620) |
 | [subtitle.js #104](https://github.com/gsantiago/subtitle.js/pull/104) | Preserve elapsed hours so that a 25-hour timestamp formats as `25:00:00,000` and parses back correctly. | [Regression and full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183436127) |
 | [node-webvtt #184](https://github.com/osk/node-webvtt/pull/184) | Preserve numeric cue identifiers, including zero, and omit the identifier line for `null`. | [Lint, tests and coverage](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183435958) |
