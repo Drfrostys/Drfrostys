@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +43,12 @@ jobs:
           git -C upstream diff --check
       - name: Check the proposed fix
         run: node subtitle-cases/verify.mjs "${{ matrix.name }}" upstream patched
+      - name: Install locked upstream test tools
+        working-directory: upstream
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-fund --no-audit
+      - name: Run the full patched project suite
+        working-directory: upstream
+        run: npm test
   kalkunet:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

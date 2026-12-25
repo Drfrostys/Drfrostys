@@ -29,11 +29,18 @@ git -C ../demo-webvtt apply "$PWD/node-webvtt.patch"
 node verify.mjs node-webvtt ../demo-webvtt patched
 ```
 
-The original checks assert the exact failure so a broken reproduction is visible. The patched checks exercise 508 durations in two timestamp formats and numeric, null, empty, Arabic and other string identifiers. Each project has its own CI job. The timestamp test extracts the standalone formatter, parser and padding function, strips TypeScript annotations and skips unrelated stream imports. The WebVTT test loads the compiler module directly. These are focused tests. Run each project's full suite in its development environment for integration coverage.
+The original checks assert the exact failure so a broken reproduction is visible. The patched checks exercise 508 durations in two timestamp formats and numeric, null, empty, Arabic and other string identifiers. Each project has its own CI job. The timestamp test extracts the standalone formatter, parser and padding function, strips TypeScript annotations and skips unrelated stream imports. The WebVTT test loads the compiler module directly. The [workflow](../.github/workflows/subtitle-cases.yml) follows these focused checks with each project's full test suite in its own temporary checkout. To reproduce this part, enter the patched `demo-subtitle` or `demo-webvtt` directory from the steps above and run the following commands on Node.js 24.
+
+```sh
+npm ci --ignore-scripts --legacy-peer-deps --no-fund --no-audit
+CI=true npm test
+```
+
+The WebVTT suite includes the project's ESLint and coverage checks. The subtitle.js suite loads the TypeScript entry point and exercises the stream API as well as standalone formatters.
 
 ## KalkuNet media utilities
 
-[Issue 23](https://github.com/pingtux/kalkunet-core/issues/23) requests a standalone TypeScript implementation. The [proposed patch](kalkunet-core.patch) adds four exported functions and their tests. It preserves elapsed hours and string IDs, clips shifted cues at zero, and counts grapheme clusters for reading speed. An offset that moves a cue entirely before the origin removes that cue. The parser handles common text cues. It skips WebVTT styling and positioning.
+[Issue 23](https://github.com/pingtux/kalkunet-core/issues/23) requests a standalone TypeScript implementation. The [proposed patch](kalkunet-core.patch) in [pull request #36](https://github.com/pingtux/kalkunet-core/pull/36) adds four exported functions and their tests. It preserves elapsed hours and string IDs, clips shifted cues at zero, and counts grapheme clusters for reading speed. An offset that moves a cue entirely before the origin removes that cue. The parser handles common text cues. It skips WebVTT styling and positioning.
 
 To test from this directory, use an isolated checkout with Node 22 installed.
 
