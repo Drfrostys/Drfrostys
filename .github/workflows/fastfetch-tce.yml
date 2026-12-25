@@ -1,0 +1,64 @@
+name: Fastfetch package counts
+on:
+  push:
+    paths:
+      - 'fastfetch-tce/**'
+      - '.github/workflows/fastfetch-tce.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [enabled, removed]
+    env:
+      CC: gcc-14
+      CXX: g++-14
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: fastfetch-cli/fastfetch
+          ref: e81b6d421ef12ac20755ac45c59abff698555458
+          path: upstream
+          persist-credentials: false
+      - name: Apply and check package patch
+        working-directory: upstream
+        run: |
+          git apply --check ../fastfetch-tce/tce.patch
+          git apply ../fastfetch-tce/tce.patch
+          git diff --check
+          python3 -m json.tool doc/json_schema.json >/dev/null
+      - name: Configure a disposable package root
+        run: |
+          flags=()
+          if [[ "$MODE" == removed ]]; then
+            flags+=(-DPACKAGES_DISABLE_TCE=ON -DPACKAGES_REMOVE_DISABLED=ON)
+          fi
+          cmake -S upstream -B build -G Ninja -DBUILD_TESTS=ON -DENABLE_LTO=OFF \
+            -DCMAKE_BUILD_TYPE=Debug -DENABLE_RPM=OFF \
+            -DTARGET_DIR_ROOT="$RUNNER_TEMP/fixture-root" "${flags[@]}"
+      - name: Compile Fastfetch and tests
+        run: cmake --build build --parallel 4
+      - name: Run upstream CTest suite
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Check installed extensions against CLI output
+        run: python3 fastfetch-tce/verify.py build/fastfetch "$RUNNER_TEMP/fixture-root" "$MODE"
+      - name: Smoke test JSON and all modules
+        if: matrix.mode == 'enabled'
+        run: |
+          set -o pipefail
+          ./build/fastfetch --format json | python3 -m json.tool > /dev/null
+          ./build/fastfetch -c upstream/presets/all.jsonc --stat false > /dev/null
+      - name: Check formatting of the changed C files
+        working-directory: upstream
+        run: git diff --name-only -z -- '*.c' '*.h' | xargs -0 clang-format-18 --dry-run --Werror
