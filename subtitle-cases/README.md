@@ -1,0 +1,37 @@
+# Subtitle regression cases
+
+Small test cases and proposed fixes for two existing bug reports. The patches include regression tests in each project's own test framework. This directory is independent of the upstream maintainers. A proposed patch here does not imply upstream acceptance.
+
+| Case | Reproduction | Proposed change |
+| --- | --- | --- |
+| [subtitle.js #103](https://github.com/gsantiago/subtitle.js/issues/103) | Formatting 24 hours wraps to midnight and produces a millisecond field eight digits long. | [Compute elapsed time directly](./subtitle.js.patch) |
+| [node-webvtt #183](https://github.com/osk/node-webvtt/issues/183) | Rendering a null identifier throws. Numeric IDs, including zero, disappear. | [Skip only null or empty identifiers](./node-webvtt.patch) |
+
+## Run locally
+
+Use Node.js 24 and Git. Start in this directory with a fresh, disposable checkout. These commands load code from the named project. Inspect the source before running it.
+
+```sh
+git clone https://github.com/gsantiago/subtitle.js.git ../demo-subtitle
+git -C ../demo-subtitle checkout --detach e4c7ad0427dd102619a09378e69cfdcd831a7582
+node verify.mjs subtitle.js ../demo-subtitle original
+git -C ../demo-subtitle apply --check "$PWD/subtitle.js.patch"
+git -C ../demo-subtitle apply "$PWD/subtitle.js.patch"
+node verify.mjs subtitle.js ../demo-subtitle patched
+```
+
+```sh
+git clone https://github.com/osk/node-webvtt.git ../demo-webvtt
+git -C ../demo-webvtt checkout --detach af2dbb541ae29f9ccada05db9b9250111cb4848c
+node verify.mjs node-webvtt ../demo-webvtt original
+git -C ../demo-webvtt apply --check "$PWD/node-webvtt.patch"
+git -C ../demo-webvtt apply "$PWD/node-webvtt.patch"
+node verify.mjs node-webvtt ../demo-webvtt patched
+```
+
+The original checks assert the exact failure so a broken reproduction is visible. The patched checks exercise 508 durations in two timestamp formats and numeric, null, empty, Arabic and other string identifiers. Each project has its own CI job. The timestamp test extracts the standalone formatter, parser and padding function, strips TypeScript annotations and skips unrelated stream imports. The WebVTT test loads the compiler module directly. These are focused tests. Run each project's full suite in its development environment for integration coverage.
+
+## Attribution
+
+The original bug reports belong to the authors linked above. The code context in each patch is covered by the respective upstream MIT license in [licenses](./licenses). The verification code and patches were prepared with Codex assistance.
+

@@ -1,0 +1,54 @@
+diff --git a/src/formatTimestamp.ts b/src/formatTimestamp.ts
+--- a/src/formatTimestamp.ts
++++ b/src/formatTimestamp.ts
+@@ -5,14 +5,10 @@
+   timestamp: number,
+   options: FormatOptions = { format: 'SRT' }
+ ) {
+-  const date = new Date(0, 0, 0, 0, 0, 0, timestamp)
+-
+-  const hours = date.getHours()
+-  const minutes = date.getMinutes()
+-  const seconds = date.getSeconds()
+-  const ms = Math.floor(
+-    timestamp - (hours * 3600000 + minutes * 60000 + seconds * 1000)
+-  )
++  const hours = Math.floor(timestamp / 3600000)
++  const minutes = Math.floor(timestamp / 60000) % 60
++  const seconds = Math.floor(timestamp / 1000) % 60
++  const ms = Math.floor(timestamp % 1000)
+ 
+   return `${padLeft(hours)}:${padLeft(minutes)}:${padLeft(seconds)}${
+     options.format === 'WebVTT' ? '.' : ','
+diff --git a/test/formatTimestamp.test.ts b/test/formatTimestamp.test.ts
+--- a/test/formatTimestamp.test.ts
++++ b/test/formatTimestamp.test.ts
+@@ -1,8 +1,11 @@
+-import { formatTimestamp } from '../src'
++import { formatTimestamp, parseTimestamp } from '../src'
+ 
+ test.each([
+   [120000 + 22000 + 542, '00:02:22,542'],
+   [3600000 + 3060000 + 58000 + 219, '01:51:58,219'],
++  [86399999, '23:59:59,999'],
++  [86400000, '24:00:00,000'],
++  [90000000, '25:00:00,000'],
+   [0, '00:00:00,000']
+ ])('format timestamp to SRT format: %d -> %s', (ms, srt) => {
+   expect(formatTimestamp(ms)).toBe(srt)
+@@ -11,7 +14,15 @@
+ test.each([
+   [120000 + 22000 + 542, '00:02:22.542'],
+   [3600000 + 3060000 + 58000 + 219, '01:51:58.219'],
++  [86400000, '24:00:00.000'],
++  [360001500, '100:00:01.500'],
+   [0, '00:00:00.000']
+ ])('format timestamp to VTT format: %d -> %s', (ms, vtt) => {
+   expect(formatTimestamp(ms, { format: 'WebVTT' })).toBe(vtt)
+ })
++
++test('preserves elapsed hours when formatting a parsed timestamp', () => {
++  const timestamp = parseTimestamp('1201:51:58.219')
++  expect(formatTimestamp(timestamp)).toBe('1201:51:58,219')
++  expect(parseTimestamp(formatTimestamp(timestamp))).toBe(timestamp)
++})

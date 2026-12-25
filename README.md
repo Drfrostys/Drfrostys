@@ -20,6 +20,10 @@ A browser workspace for turning SRT and WebVTT captions into notes and flashcard
 
 <p dir="rtl" lang="ar">للإلكترون شحنة سالبة.</p>
 
+## [Subtitle regression cases](./subtitle-cases)
+
+Two reproducible bugs and proposed patches for open-source JavaScript subtitle libraries. One covers elapsed times after 24 hours. The other checks how numeric and missing WebVTT identifiers are saved. The [automated comparisons](https://github.com/Drfrostys/Drfrostys/actions/workflows/subtitle-cases.yml) run against pinned upstream revisions.
+
 ## What I’m working on
 
 - Keeping subtitle timing accurate across long recordings and format conversions.

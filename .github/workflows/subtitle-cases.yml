@@ -1,0 +1,45 @@
+name: Subtitle regression cases
+on:
+  push:
+    paths: ['subtitle-cases/**', '.github/workflows/subtitle-cases.yml']
+  pull_request:
+    paths: ['subtitle-cases/**', '.github/workflows/subtitle-cases.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: subtitle.js
+            repository: gsantiago/subtitle.js
+            ref: e4c7ad0427dd102619a09378e69cfdcd831a7582
+          - name: node-webvtt
+            repository: osk/node-webvtt
+            ref: af2dbb541ae29f9ccada05db9b9250111cb4848c
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reproduce original behavior
+        run: node subtitle-cases/verify.mjs "${{ matrix.name }}" upstream original
+      - name: Check and apply the patch to the temporary checkout
+        run: |
+          git -C upstream apply --check "$GITHUB_WORKSPACE/subtitle-cases/${{ matrix.name }}.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/subtitle-cases/${{ matrix.name }}.patch"
+          git -C upstream diff --check
+      - name: Check the proposed fix
+        run: node subtitle-cases/verify.mjs "${{ matrix.name }}" upstream patched
