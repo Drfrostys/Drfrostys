@@ -1,0 +1,28 @@
+name: Caption Checklist
+description: Check a subtitle file or compare two tracks for readability, timing and missing cues.
+inputs:
+  track:
+    description: UTF-8 SRT or WebVTT file relative to the repository root
+    required: true
+  translation:
+    description: Optional second track to compare against the first
+    required: false
+  strict:
+    description: Fail on warnings as well as errors
+    default: 'false'
+  tolerance:
+    description: Allowed difference in start and end times, in milliseconds
+    default: '300'
+  cps:
+    description: Maximum visible characters per second
+    default: '20'
+outputs:
+  errors:
+    description: Number of errors across both tracks
+  warnings:
+    description: Number of warnings across both tracks
+  paired:
+    description: Number of cue pairs, or zero when checking one track
+runs:
+  using: node24
+  main: action.js

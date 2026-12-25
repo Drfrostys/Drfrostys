@@ -44,6 +44,20 @@ npm test
 
 Exit 0 means the input passed. Exit 1 means errors were found, or warnings were found with `--strict`. Exit 2 indicates a file or argument problem. A single dash reads stdin. Use `--` before a filename that begins with a dash.
 
+## GitHub Actions
+
+Use [the JavaScript action](action.yml) after checking out a repository containing captions. It uses the runner's Node.js 24 runtime and requires no package installation. The [example job](../.github/workflows/captions.yml) runs against the two bundled demo tracks and checks the output counts.
+
+| Input | Meaning |
+| --- | --- |
+| `track` | Required path to an SRT or VTT file relative to the workspace root |
+| `translation` | Optional path to track B for comparison |
+| `tolerance` | Maximum timing difference in milliseconds, default 300 |
+| `cps` | Maximum visible characters per second, default 20 |
+| `strict` | Set to `'true'` to fail on warnings. Errors always fail the job. |
+
+The action reads UTF-8 files up to 4 MB each. It rejects paths that resolve outside the workspace. It publishes numeric `errors`, `warnings` and `paired` outputs and a job summary with up to ten findings. A single track produces zero pairs. Each annotation uses track A or B and the source line number. Caption text stays out of diagnostics. GitHub can display input paths in the workflow log. Use invented examples in public workflows and run private lessons locally.
+
 ## Reuse the checker
 
 ```js

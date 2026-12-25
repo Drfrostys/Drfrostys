@@ -23,3 +23,25 @@ jobs:
           node --check ui.js
           npm test
           node cli.js examples/lesson.vtt examples/translation.srt --json
+  action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compare the English and Arabic demo tracks
+        id: review
+        uses: ./caption-checklist
+        with:
+          track: caption-checklist/examples/sync-a.vtt
+          translation: caption-checklist/examples/sync-b.srt
+      - name: Verify the published output counts
+        env:
+          ERRORS: ${{ steps.review.outputs.errors }}
+          WARNINGS: ${{ steps.review.outputs.warnings }}
+          PAIRED: ${{ steps.review.outputs.paired }}
+        run: |
+          test "$ERRORS" = 0
+          test "$WARNINGS" = 5
+          test "$PAIRED" = 4

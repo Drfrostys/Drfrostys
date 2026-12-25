@@ -5,6 +5,6 @@
   "description": "Inspect subtitle timing, reading load and alignment locally",
   "license": "MIT",
   "main": "check.js",
-  "scripts": {"test": "node --test tests.test.js cli.test.js"},
+  "scripts": {"test": "node --test tests.test.js cli.test.js action.test.js"},
   "engines": {"node": ">=20"}
 }
