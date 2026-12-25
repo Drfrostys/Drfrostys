@@ -4,7 +4,7 @@ I build offline tools for sharing bug reports, comparing spreadsheets and studyi
 
 ## [PixelCover](https://github.com/Drfrostys/pixelcover) · Redact a screenshot before sharing it
 
-[**Try the live demo**](https://drfrostys.github.io/pixelcover/) · [Download the offline app](https://github.com/Drfrostys/pixelcover/releases/download/v1.0.0/pixelcover-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/pixelcover/releases/tag/v1.0.0)
+[**Try the live demo**](https://drfrostys.github.io/pixelcover/) · [Download the offline app](https://github.com/Drfrostys/pixelcover/releases/latest/download/pixelcover-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/pixelcover/releases/latest)
 
 | Before · sample screenshot | After · exported PNG |
 | --- | --- |
@@ -21,10 +21,10 @@ Choose **Before / After** and drag the divider to see which details the covers h
 | [PasteWard](https://github.com/Drfrostys/pasteward) | [SheetPair](https://github.com/Drfrostys/sheetpair) |
 | --- | --- |
 | **Share an error without the whole terminal session.** Mask common sensitive values, remove individual lines and copy the result as Markdown. | **Compare two CSV files even when the rows move.** Inspect changed cells, find duplicates and match records by a second key. |
-| [Try the log example](https://rawcdn.githack.com/Drfrostys/pasteward/17b677bf6adee0593334ca7c164b0aa29c7313d3/index.html) · [Download ZIP](https://github.com/Drfrostys/pasteward/archive/refs/heads/main.zip) | [Try the inventory example](https://rawcdn.githack.com/Drfrostys/sheetpair/497717f2cb426eb9a3119aaaaed0f5b0d700cd72/index.html) · [Download ZIP](https://github.com/Drfrostys/sheetpair/archive/refs/heads/main.zip) |
+| [Download PasteWard](https://github.com/Drfrostys/pasteward/releases/latest/download/pasteward-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/pasteward/releases/latest) | [Download SheetPair](https://github.com/Drfrostys/sheetpair/releases/latest/download/sheetpair-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/sheetpair/releases/latest) |
 | [![PasteWard checks](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml) | [![SheetPair checks](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml) |
 
-The PasteWard and SheetPair demos use invented data and a third-party CDN. For private work, inspect the downloaded source and open `index.html` locally. Run `npm run build` to make a single portable file.
+Open either HTML download in a browser to try it offline with invented data. PasteWard recognizes IPv6 addresses with interface names. SheetPair reads spreadsheet files with a `sep=;` line above the column names.
 
 **Français** · Masquez les données sensibles d’un journal ou comparez deux fichiers CSV hors ligne.
 
