@@ -68,27 +68,90 @@
       li span:last-child{grid-column:1/-1}
       textarea{height:163px}
     }
+    select{appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='%23212945' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center}
+    header a{color:#25356a;font-weight:600;text-decoration:none;border-left:1px solid var(--edge);padding-left:14px;margin-left:8px;font-size:.9rem}
+    body{background:#f5f6fa}header{padding-block:20px}
+    .intro{padding-block:24px}h1{font-size:clamp(2.1rem,4.5vw,3.25rem)}
+    .sync{background:#18213f;color:white;border-radius:19px;margin-bottom:18px;padding:20px 26px 22px;box-shadow:0 6px 12px #2229520a}
+    .sync h2{font-weight:600;font-size:1rem;letter-spacing:0}
+    .sync button{padding:7px 13px;background:#28365b;border:1px solid #53648d;color:#f8faff}
+    .sync button:hover{background:#354976}
+    .sync button:focus-visible,.sync input:focus-visible{outline-color:#ffd29d}
+    .sync output{font:.93rem ui-monospace,monospace;color:#e1e6ff;font-variant-numeric:tabular-nums}
+    #play{min-width:75px}
+    #screen{text-align:center;margin:9px auto 19px;overflow-wrap:anywhere}
+    #screen p{font-size:clamp(1.15rem,2.35vw,1.65rem);line-height:1.55;min-height:1.55em;max-height:4.65em;overflow:auto}
+    #caption-b{color:#ffd297}
+    .rails{display:grid;grid-template-columns:1.2em minmax(0,1fr);align-items:center;gap:5px 9px}
+    .rails b{color:#b9c8ff;font:600 .88rem ui-monospace,monospace}
+    .rails b:nth-of-type(2){color:#ffd297}
+    .rails canvas{width:100%;height:19px;background:#283455;border-radius:4px;cursor:crosshair}
+    #scrub{width:100%;height:19px;grid-column:2;accent-color:#b5c7ff;padding:0;cursor:pointer;margin:0}
+    .adjustment{padding-top:13px;gap:12px}
+    #offset-hint{font-size:.92rem;color:#d5dffa}
+    #applied{color:#f9d698;font-size:.91rem}
+    .adjustment label{display:flex;align-items:center;gap:7px;font-size:.9rem}
+    #shift{border-color:#586789;background:#131c38;color:#fff;padding:7px 8px;width:86px}
+    #suggestion{background:#ffd297;color:#202744;border-color:#ffd297;font-weight:700}
+    #suggestion:hover{background:#ffe3c1}
+    #cdn-note{margin:0 0 18px} .sync .actions{flex-wrap:wrap}
+    .load .actions button{padding:7px 10px}
+    @media(max-width:680px){.sync{padding:16px}.sync .row{gap:9px}.intro{gap:13px}
+      header .small{display:none}header a{border:0;margin:0;padding:0}
+      #screen{margin:15px auto}.adjustment .actions{gap:7px}
+      #suggestion{width:100%}.sync button{padding:7px 10px}
+      .sync output{font-size:.82rem}.sync h2{font-size:.94rem}
+      .adjustment label{gap:4px}#shift{width:76px}
+    }
   </style>
   <script defer src="check.js"></script>
   <script defer src="ui.js"></script>
 </head>
 <body>
-<header><div class="logo"><b>CC</b> Caption Checklist</div><span class="small">Local processing</span></header>
+<header><div class="logo"><b>CC</b> Caption Checklist</div><div class="actions"><span class="small">Local processing</span>
+    <a href="https://github.com/Drfrostys/Drfrostys/tree/main/caption-checklist" rel="noreferrer">Source on GitHub</a>
+    </div></header>
 <main>
   <div class="row intro">
-    <div><h1>Check the timing. <em>Keep the meaning.</em></h1>
-      <p>Review one subtitle file or compare two translations. Select a line number to jump to the cue.</p>
+    <div><h1>Line up your <em>subtitles.</em></h1>
+      <p>Find missing lines and timing differences across two languages. Try the sample or open your own tracks.</p>
     </div>
     <div class="actions"><button id="reset">Example</button><button id="clear">Clear</button></div>
   </div>
+  <section class="sync" id="sync" aria-labelledby="sync-title" hidden>
+    <div class="row">
+      <h2 id="sync-title">Timing preview</h2>
+      <div class="actions">
+        <button id="play">Play</button><output id="stamp" for="scrub"></output>
+      </div>
+    </div>
+    <div id="screen">
+      <p id="caption-a" dir="auto"></p>
+      <p id="caption-b" dir="auto"></p>
+    </div>
+    <div class="rails">
+      <b>A</b><canvas width="1800" height="38" id="rail-a" aria-hidden="true"></canvas>
+      <b>B</b><canvas width="1800" height="38" id="rail-b" aria-hidden="true"></canvas>
+      <input type="range" aria-label="Preview playhead in milliseconds" min="0" max="15000" value="1850" id="scrub">
+    </div>
+    <div class="row adjustment">
+      <div><p id="offset-hint"></p><p id="applied" role="status"></p></div>
+      <div class="actions">
+        <button id="suggestion" hidden></button>
+        <label>Shift B (ms) <input type="number" value="0" step="1" id="shift"></label>
+        <button id="apply">Apply</button><button id="undo" hidden>Undo</button>
+      </div>
+    </div>
+  </section>
+  <p id="cdn-note" hidden class="small">This demo is served by a third-party CDN. Use the sample here. For private files, <a href="https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip" rel="noreferrer">download the offline version</a>.</p>
   <div class="tracks">
     <section class="box">
-      <div class="load"><label for="a"><b>A</b> Original</label><div class="actions"><button id="open-a">Open ↑</button><button id="save-a">Save ↓</button></div></div>
+      <div class="load"><label for="a"><b>A</b> Original</label><div class="actions"><button id="open-a">Open</button><button id="save-a">Save</button></div></div>
       <input type="file" id="file-a" hidden accept=".srt,.vtt,text/vtt">
       <textarea id="a" spellcheck="false" dir="auto" maxlength="4000000" placeholder="Paste SRT or WebVTT…" aria-describedby="help"></textarea>
     </section>
     <section class="box">
-      <div class="load"><label for="b"><b>B</b> Translation</label><div class="actions"><button id="open-b">Open ↑</button><button id="save-b">Save ↓</button></div></div>
+      <div class="load"><label for="b"><b>B</b> Translation</label><div class="actions"><button id="open-b">Open</button><button id="save-b">Save</button></div></div>
       <input type="file" id="file-b" hidden accept=".srt,.vtt,text/vtt">
       <textarea id="b" spellcheck="false" dir="auto" maxlength="4000000" placeholder="Optional second track…" aria-describedby="help"></textarea>
     </section>
@@ -109,7 +172,7 @@
       <h2>Review queue</h2>
       <div class="actions">
         <select id="filter" aria-label="Filter findings"><option value="all">All findings</option><option value="error">Errors</option><option value="warning">Warnings</option><option value="alignment">Alignment</option></select>
-        <button id="export" class="primary">Export JSON ↓</button>
+        <button id="export" class="primary">Export JSON</button>
       </div>
     </div>
     <p id="totals" aria-live="polite"></p>

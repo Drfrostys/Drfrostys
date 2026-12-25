@@ -89,7 +89,7 @@ const CaptionChecklist = (() => {
   }
 
   // Compare by time, not index. Skipping a cue must not shift all subsequent matches.
-  function compare(left, right, tolerance, report) {
+  function compare(left, right, tolerance, report, onPair) {
     const sorted = cues => [...cues].sort((a,b)=>a.start-b.start || a.end-b.end);
     const a=sorted(left), b=sorted(right);
     let i=0, j=0, paired=0;
@@ -106,6 +106,7 @@ const CaptionChecklist = (() => {
         report.push({track:'B',line:y.line,severity:'warning',code:'offset',
           detail:'Compared with A line '+x.line+', start '+(y.start-x.start)+' ms, end '+(y.end-x.end)+' ms.',start:y.start});
       }
+      if (onPair) onPair(x,y);
       paired++;i++;j++;
     }
     while (i<a.length) unmatched('A',a[i++]);
@@ -130,6 +131,53 @@ const CaptionChecklist = (() => {
     return {summary,rules,issues};
   }
 
-  return {check,parseTime,defaults};
+  // Separate from check() so a downloadable report never contains the source.
+  function timeline(primary,secondary,tolerance=defaults.tolerance) {
+    const issues=[];
+    const a=parse(primary,'A',defaults,issues);
+    const b=secondary.trim() ? parse(secondary,'B',defaults,issues) : [];
+    const offsets=[];
+    const paired=compare(a,b,tolerance,[],(x,y)=>offsets.push(x.start-y.start));
+    offsets.sort((x,y)=>x-y);
+    const median=offsets[Math.floor(paired/2)] || 0;
+    // A single overlap is weak evidence. Only suggest consistent offsets.
+    const consistent=offsets.filter(n=>Math.abs(n-median)<=80).length;
+    const suggested=paired>=3 && consistent>=Math.ceil(paired*0.75) && median!==0 &&
+      b.every(c=>c.start+median>=0) && !issues.some(i=>i.severity==='error') ? median : null;
+    const end=[a,b].reduce((max,track)=>track.reduce((m,c)=>Math.max(m,c.end),max),0);
+    return {a,b,end,suggested,paired,consistent};
+  }
+
+  function adjustedTime(original,offset) {
+    const ms=parseTime(original)+offset;
+    if (!Number.isSafeInteger(ms) || ms<0 || ms>=3600000000000) {
+      throw Error('This shift would put a cue outside the supported range. No changes applied.');
+    }
+    const hours=Math.floor(ms/3600000);
+    const two=n=>String(n).padStart(2,'0');
+    const places=original.split(':').length===3 ? original.indexOf(':') : 0;
+    const prefix=places || hours ? String(hours).padStart(Math.max(places,2),'0')+':' : '';
+    return prefix+two(Math.floor(ms/60000)%60)+':'+two(Math.floor(ms/1000)%60)+
+      (original.includes(',')?',':'.')+String(ms%1000).padStart(3,'0');
+  }
+
+  function shiftTrack(text,offset) {
+    if (!Number.isSafeInteger(offset)) throw Error('Use whole milliseconds.');
+    const issues=[];
+    const cues=parse(text,'B',defaults,issues);
+    if (issues.some(i=>i.severity==='error')) throw Error('Fix the translation errors before shifting.');
+    if (/<(?:\d+:)?\d{2}:\d{2}\.\d{3}>|^X-TIMESTAMP-MAP[ \t]*=/m.test(text)) {
+      throw Error('Inline timestamps and mapped media tracks need manual timing edits.');
+    }
+    const parts=text.split(/(\r\n?|\n)/);
+    for(const cue of cues) {
+      const position=2*(cue.line-1);
+      parts[position]=parts[position].replace(/^(\s*)(\S+)([ \t]+-->[ \t]+)(\S+)/,
+        (_,padding,start,arrow,end)=>padding+adjustedTime(start,offset)+arrow+adjustedTime(end,offset));
+    }
+    return parts.join('');
+  }
+
+  return {check,parseTime,defaults,timeline,shiftTrack};
 })();
 if (typeof module!=='undefined') module.exports=CaptionChecklist;

@@ -80,3 +80,35 @@ test('large payload limit',()=>{
   assert.throws(()=>check(cue('00:00.000','00:01.000','m'.repeat(8193))));
   assert.throws(()=>check('m'.repeat(4000001)));
 });
+
+const {timeline,shiftTrack}=require('./check.js');
+test('shift preserves BOM, note text, line endings, settings, tabs and markup',()=>{
+  const input='\ufeffWEBVTT\r\n\r\nNOTE text\r\n00:00.000 --> 00:01.200\r\n\r\n7\r\n00:01.200\t-->\t00:03.000 align:start\r\n<i>بَ</i>\r\n';
+  assert.equal(shiftTrack(input,-1200),input.replace('01.200\t-->\t00:03.000','00.000\t-->\t00:01.800'));
+});
+test('shift preserves SRT formatting and expands WebVTT hours at rollover',()=>{
+  assert.equal(shiftTrack('1\n00:00:00,005 --> 00:00:02,000\nHi',1000),'1\n00:00:01,005 --> 00:00:03,000\nHi');
+  assert.equal(shiftTrack('59:59.900 --> 01:00:02.000\nHi',100),'01:00:00.000 --> 01:00:02.100\nHi');
+});
+test('negative times, invalid cues and inline timestamps block the edit',()=>{
+  assert.throws(()=>shiftTrack(first,-1001));
+  assert.throws(()=>shiftTrack(first,1.2));
+  assert.throws(()=>shiftTrack(first+'\n\nnot a cue',200));
+  assert.throws(()=>shiftTrack(first+'<00:01.500>',200));
+  assert.throws(()=>shiftTrack('WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:0\n\n'+first,200));
+});
+test('suggestions require enough pairs and consistent differences',()=>{
+  const a=[first,later,cue('00:05.000','00:06.000')].join('\n\n');
+  assert.equal(timeline(a,shiftTrack(a,600)).suggested,-600);
+  assert.equal(timeline(first,shiftTrack(first,600)).suggested,null);
+  assert.equal(timeline(a,[first,later,shiftTrack(cue('00:05.000','00:06.000'),600)].join('\n\n')).suggested,null);
+});
+test('missing translation in the example remains visible after alignment',()=>{
+  const fs=require('node:fs');
+  const a=fs.readFileSync('examples/sync-a.vtt','utf8');
+  const b=fs.readFileSync('examples/sync-b.srt','utf8');
+  const data=timeline(a,b);
+  assert.equal(data.suggested,-600);
+  assert.equal(data.paired,4);
+  assert.deepEqual(codes(check(a,shiftTrack(b,data.suggested))),['unpaired']);
+});

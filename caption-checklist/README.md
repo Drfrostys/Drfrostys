@@ -6,11 +6,23 @@ Inspect subtitle timing and readability, compare two language tracks, and save t
 
 Extract the [repository ZIP](https://github.com/Drfrostys/Drfrostys/archive/refs/heads/main.zip). Open `caption-checklist/index.html` in a modern browser. Keep `check.js` and `ui.js` next to it. No installation needed. For the CLI use Node.js 20 or newer.
 
-The included English and Arabic example has four warnings. A long line exceeds the configured width, two cues overlap by 200 ms, one translation ends 600 ms early, and one English cue has no partner. Choose **Alignment** to isolate the last two. Selecting a line number takes you to the timing entry.
+Press **Play** to preview the English and Arabic tracks. The four translated cues each begin 600 ms late. Choose **Shift B by -600 ms** and drag the playhead to seven seconds. One English sentence still needs a translation. **Undo** restores the previous edit, and **Save** beside B saves the edited translation.
+
+The example CLI files below use a separate fixture with four warnings. A long line exceeds the configured width, two cues overlap by 200 ms, one translation ends 600 ms early, and one English cue has no partner. Choose **Alignment** to isolate the last two. Selecting a line number takes you to the timing entry.
 
 **Français.** Ouvrez `index.html` après extraction. Chargez les sous-titres dans A et la traduction dans B. Cliquez sur un numéro pour retrouver la ligne concernée. Enregistrez chaque piste modifiée séparément.
 
 **العربية.** بعد فك الضغط افتح ملف `index.html`. ضع النص الأصلي في الخانة A والترجمة في الخانة B. اضغط على رقم السطر للانتقال إليه واحفظ كل ملف بعد التعديل. التقرير لا يتضمن نصوص الدرس.
+
+## How synchronization works
+
+The preview matches cues in time order. A suggested shift needs at least three pairs and agreement within 80 ms of the median for at least 75% of the pairs. A suggested correction is an estimate. Review it before saving, especially if translations split one caption into several or the offset changes over the course of a video.
+
+The shift field accepts signed whole milliseconds. Only B changes. A shift that crosses zero or touches mapped or inline timestamps is refused. A new text edit or file load clears the previous undo state. Use the original file as a backup.
+
+**Français.** Le bouton **Shift B** décale toute la traduction du nombre de millisecondes indiqué. Une valeur négative la fait apparaître plus tôt. **Undo** annule le dernier décalage.
+
+بالعربية، يغيّر زر **Shift B** توقيت الترجمة الثانية فقط. القيمة السالبة تُظهر النص أبكر. للتراجع عن آخر تعديل اضغط على **Undo**، ولحفظ الترجمة اضغط على **Save** بجانب B.
 
 ## Command line
 
