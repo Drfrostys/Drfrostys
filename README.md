@@ -1,6 +1,20 @@
 # Drfrostys
 
-I make tools for studying across languages. My current focus is on Arabic, English and French subtitles, especially the small timing and text problems that make a lesson hard to follow.
+I build offline tools for people who need to work with logs, spreadsheets and multilingual lessons. The browser apps run without an account. Each one also has a command-line interface.
+
+## Two tools to try
+
+| [PasteWard](https://github.com/Drfrostys/pasteward) | [SheetPair](https://github.com/Drfrostys/sheetpair) |
+| --- | --- |
+| **Share an error without the whole terminal session.** Mask common sensitive values, remove individual lines and copy the result as Markdown. | **Compare two CSV files even when the rows move.** Inspect changed cells, find duplicates and match records by a second key. |
+| [Try the log example](https://rawcdn.githack.com/Drfrostys/pasteward/17b677bf6adee0593334ca7c164b0aa29c7313d3/index.html) · [Download ZIP](https://github.com/Drfrostys/pasteward/archive/refs/heads/main.zip) | [Try the inventory example](https://rawcdn.githack.com/Drfrostys/sheetpair/497717f2cb426eb9a3119aaaaed0f5b0d700cd72/index.html) · [Download ZIP](https://github.com/Drfrostys/sheetpair/archive/refs/heads/main.zip) |
+| [![PasteWard checks](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/pasteward/actions/workflows/checks.yml) | [![SheetPair checks](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml/badge.svg)](https://github.com/Drfrostys/sheetpair/actions/workflows/checks.yml) |
+
+The demos use invented data and a third-party CDN. For private work, inspect the downloaded source and open `index.html` locally. Run `npm run build` to make a single portable file.
+
+**Français** · Masquez les données sensibles d’un journal ou comparez deux fichiers CSV hors ligne.
+
+<p lang="ar" dir="rtl">أخفِ المعلومات الحساسة قبل مشاركة سجلات الأخطاء، أو قارن ملفَّي CSV حتى لو تغيّر ترتيب الصفوف.</p>
 
 ## [Caption Checklist](https://github.com/Drfrostys/Drfrostys/tree/main/caption-checklist)
 
