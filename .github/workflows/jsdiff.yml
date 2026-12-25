@@ -1,0 +1,51 @@
+name: Git filename regression
+on:
+  push:
+    paths:
+      - 'git-paths/**'
+      - '.github/workflows/jsdiff.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  git-paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      YARN_ENABLE_SCRIPTS: 'false'
+      MOCHA_OPTIONS: '--timeout=60000'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: kpdecker/jsdiff
+          ref: 96bd4f241cb43408913d5000b2d591c499fccad9
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reproduce eight truncated path pairs in 24 Git cases
+        run: node git-paths/verify.mjs upstream original
+      - name: Apply the patch to the pinned revision
+        working-directory: upstream
+        run: |
+          git apply --check ../git-paths/unicode-paths.patch
+          git apply ../git-paths/unicode-paths.patch
+          git diff --check
+      - name: Check both filenames in all 24 Git cases
+        run: node git-paths/verify.mjs upstream patched
+      - name: Install locked dependencies
+        working-directory: upstream
+        run: |
+          corepack enable
+          yarn install --immutable
+      - name: Run jsdiff lint, builds, type checks and tests
+        working-directory: upstream
+        run: yarn test

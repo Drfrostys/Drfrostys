@@ -36,6 +36,8 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 
 ## Open-source contributions
 
+[Git path regression in jsdiff](https://github.com/Drfrostys/Drfrostys/tree/main/git-paths) · Reproduce a truncated filename with Git and compare the parser before and after the patch across 24 cases.
+
 | Pull request | What it changes | Tests |
 | --- | --- | --- |
 | [KalkuNet #36](https://github.com/pingtux/kalkunet-core/pull/36) | Parse SRT and WebVTT, shift cue times and measure reading speed. A letter and its combining mark count as one character. | [Types, tests and build](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183435620) |
