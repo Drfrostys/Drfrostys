@@ -48,6 +48,29 @@ Exit 0 means the input passed. Exit 1 means errors were found, or warnings were 
 
 Use [the JavaScript action](action.yml) after checking out a repository containing captions. It uses the runner's Node.js 24 runtime and requires no package installation. The [example job](../.github/workflows/captions.yml) runs against the two bundled demo tracks and checks the output counts.
 
+Copy [the example workflow](examples/captions.yml) to `.github/workflows/captions.yml`. Replace the two paths with files in your project. Remove the `translation` line to check a single track. Both actions below are pinned to specific commits.
+
+```yaml
+name: Check captions
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  captions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: Drfrostys/Drfrostys/caption-checklist@7fbbe5ce670c4fa1f68f634ddf4df40a91b0066e
+        with:
+          track: captions/lesson.en.vtt
+          translation: captions/lesson.ar.srt
+```
+
+For a [worked example](https://github.com/Drfrostys/Drfrostys/actions/runs/51814617386), the English and Arabic samples produce four timing warnings and one missing cue. The workflow succeeds so a reviewer can decide which differences are intentional. For a hard limit, put `strict: 'true'` beside `track`.
+
 | Input | Meaning |
 | --- | --- |
 | `track` | Required path to an SRT or VTT file relative to the workspace root |

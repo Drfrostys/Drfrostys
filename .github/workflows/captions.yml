@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Compare the English and Arabic demo tracks
@@ -45,3 +45,8 @@ jobs:
           test "$ERRORS" = 0
           test "$WARNINGS" = 5
           test "$PAIRED" = 4
+      - name: Verify the pinned action from the public example with a clean track
+        uses: Drfrostys/Drfrostys/caption-checklist@7fbbe5ce670c4fa1f68f634ddf4df40a91b0066e
+        with:
+          track: caption-checklist/examples/sync-a.vtt
+          strict: 'true'

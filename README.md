@@ -16,6 +16,10 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 
 <p dir="rtl" lang="ar">قارن توقيت الترجمة العربية بالنص الأصلي، وصحّح التأخير، واكتشف الجمل التي لم تُترجم بعد.</p>
 
+### Check subtitles on every pull request
+
+[Add the GitHub Action](https://github.com/Drfrostys/Drfrostys/tree/main/caption-checklist#github-actions) to catch timing mistakes before a lesson ships. It compares one or two files and reports the track and line number for up to ten findings. [See the example review](https://github.com/Drfrostys/Drfrostys/actions/runs/51814617386) with four late cues and one missing translation.
+
 ## Open-source contributions
 
 | Project | Work |
