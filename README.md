@@ -1,6 +1,6 @@
 # Drfrostys
 
-I build offline tools for sharing bug reports, comparing spreadsheets and studying multilingual lessons.
+I build offline tools for sharing bug reports, comparing spreadsheets and creating multilingual lessons.
 
 ## [PixelCover](https://github.com/Drfrostys/pixelcover) · Redact a screenshot before sharing it
 
@@ -15,6 +15,12 @@ Choose **Before / After** and drag the divider to see which details the covers h
 [Essayer en français](https://drfrostys.github.io/pixelcover/) · Sélectionnez **FR** pour masquer les informations sensibles d’une capture d’écran.
 
 <p lang="ar" dir="rtl"><a href="https://drfrostys.github.io/pixelcover/">جرّب الأداة بالعربية</a> · اختر «عربي» لإخفاء المعلومات الحساسة في لقطة الشاشة قبل مشاركتها.</p>
+
+## [Explainer Studio](https://github.com/Drfrostys/youtube) · Turn a command or diagram into a short demo
+
+[**Open the studio**](https://drfrostys.github.io/youtube/) · [Download the offline app](https://github.com/Drfrostys/youtube/releases/latest/download/explainer-studio-offline.html) · [Release notes and checksum](https://github.com/Drfrostys/youtube/releases/latest)
+
+Choose from 132 templates, edit the text and scrub the timeline. Try a [terminal walkthrough](https://github.com/Drfrostys/youtube/blob/v1.0.0/docs/showcase-cli.png) or a [3D launch](https://github.com/Drfrostys/youtube/blob/v1.0.0/docs/showcase-3d.png). Export a PNG, save your settings as JSON or record WebM in a supported browser. The interface supports English, French and Arabic.
 
 ## Tools for logs and spreadsheets
 
@@ -52,6 +58,8 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 
 | Pull request | What it changes | Tests |
 | --- | --- | --- |
+| [Node CSV #609](https://github.com/adaltas/node-csv/pull/609) | Keep a field after an empty quoted value when the delimiter also marks full-line comments. | [Reproduction](https://github.com/Drfrostys/Drfrostys/tree/main/csv-comments) · [Parser suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51842267783/job/160275535114) |
+| [Academic Commercialization Agent #1355](https://github.com/shuxiachai/academic-commercialization-agent/pull/1355) | Show the selected sample’s name above the report on a phone. | [Upstream checks](https://github.com/shuxiachai/academic-commercialization-agent/pull/1355/checks) |
 | [Fastfetch #2881](https://github.com/fastfetch-cli/fastfetch/pull/2881) | Count loaded Tiny Core Linux extensions while excluding archives that were only downloaded. | [Linux fixture](https://github.com/Drfrostys/Drfrostys/tree/main/fastfetch-tce) · [Two builds and CTest](https://github.com/Drfrostys/Drfrostys/actions/runs/51822543325) |
 | [Shields.io #12389](https://github.com/badges/shields/pull/12389) | Show a package’s declared version range for npm, Bun, Deno or another engine in a badge. | [Service tests](https://github.com/Drfrostys/Drfrostys/tree/main/shields-engine) · [Core and package suites](https://github.com/Drfrostys/Drfrostys/actions/runs/51823034180) |
 | [jsdiff #786](https://github.com/kpdecker/jsdiff/pull/786) | Keep filenames intact when a Git rename or copy contains a Unicode line or paragraph separator. | [24 Git cases](https://github.com/Drfrostys/Drfrostys/tree/main/git-paths) · [Full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51820048177/job/160204647673) |
@@ -59,7 +67,7 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 | [subtitle.js #104](https://github.com/gsantiago/subtitle.js/pull/104) | Preserve elapsed hours so that a 25-hour timestamp formats as `25:00:00,000` and parses back correctly. | [Regression and full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183436127) |
 | [node-webvtt #184](https://github.com/osk/node-webvtt/pull/184) | Preserve numeric cue identifiers, including zero, and omit the identifier line for `null`. | [Lint, tests and coverage](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183435958) |
 
-The test links show runs on patched copies in this repository. Each pull request links to the upstream review.
+The pull requests link to upstream reviews. The test links include independent runs on patched copies of each project and upstream checks where indicated.
 
 [Reproduce the cases](https://github.com/Drfrostys/Drfrostys/tree/main/subtitle-cases) · [Check the builds](https://github.com/Drfrostys/Drfrostys/actions/workflows/subtitle-cases.yml)
 
