@@ -43,3 +43,35 @@ jobs:
           git -C upstream diff --check
       - name: Check the proposed fix
         run: node subtitle-cases/verify.mjs "${{ matrix.name }}" upstream patched
+  kalkunet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: pingtux/kalkunet-core
+          ref: 816bec83267b54d616ac5ccde31a2574e3365bf3
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check patch and install upstream dev tools
+        working-directory: upstream
+        run: |
+          git apply --check ../subtitle-cases/kalkunet-core.patch
+          git apply ../subtitle-cases/kalkunet-core.patch
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: TypeScript
+        working-directory: upstream
+        run: npm run typecheck
+      - name: Upstream and new subtitle tests
+        working-directory: upstream
+        run: npm test
+      - name: Build package
+        working-directory: upstream
+        run: npm run build

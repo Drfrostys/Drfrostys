@@ -31,6 +31,24 @@ node verify.mjs node-webvtt ../demo-webvtt patched
 
 The original checks assert the exact failure so a broken reproduction is visible. The patched checks exercise 508 durations in two timestamp formats and numeric, null, empty, Arabic and other string identifiers. Each project has its own CI job. The timestamp test extracts the standalone formatter, parser and padding function, strips TypeScript annotations and skips unrelated stream imports. The WebVTT test loads the compiler module directly. These are focused tests. Run each project's full suite in its development environment for integration coverage.
 
+## KalkuNet media utilities
+
+[Issue 23](https://github.com/pingtux/kalkunet-core/issues/23) requests a standalone TypeScript implementation. The [proposed patch](kalkunet-core.patch) adds four exported functions and their tests. It preserves elapsed hours and string IDs, clips shifted cues at zero, and counts grapheme clusters for reading speed. An offset that moves a cue entirely before the origin removes that cue. The parser handles common text cues. It skips WebVTT styling and positioning.
+
+To test from this directory, use an isolated checkout with Node 22 installed.
+
+```sh
+git clone https://github.com/pingtux/kalkunet-core.git ../demo-kalkunet
+git -C ../demo-kalkunet checkout --detach 816bec83267b54d616ac5ccde31a2574e3365bf3
+git -C ../demo-kalkunet apply --check "$PWD/kalkunet-core.patch"
+git -C ../demo-kalkunet apply "$PWD/kalkunet-core.patch"
+cd ../demo-kalkunet
+npm install --ignore-scripts --no-audit --no-fund
+npm run typecheck
+npm test
+npm run build
+```
+
 ## Attribution
 
 The original bug reports belong to the authors linked above. The code context in each patch is covered by the respective upstream MIT license in [licenses](./licenses). The verification code and patches were prepared with Codex assistance.
