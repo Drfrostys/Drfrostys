@@ -38,6 +38,8 @@ The demo uses a public CDN. Select **Open the page** if you see its notice. For 
 
 | Pull request | What it changes | Tests |
 | --- | --- | --- |
+| [Fastfetch #2881](https://github.com/fastfetch-cli/fastfetch/pull/2881) | Count loaded Tiny Core Linux extensions while excluding archives that were only downloaded. | [Linux fixture](https://github.com/Drfrostys/Drfrostys/tree/main/fastfetch-tce) · [Two builds and CTest](https://github.com/Drfrostys/Drfrostys/actions/runs/51822543325) |
+| [Shields.io #12389](https://github.com/badges/shields/pull/12389) | Show a package’s declared version range for npm, Bun, Deno or another engine in a badge. | [Service tests](https://github.com/Drfrostys/Drfrostys/tree/main/shields-engine) · [Core and package suites](https://github.com/Drfrostys/Drfrostys/actions/runs/51823034180) |
 | [jsdiff #786](https://github.com/kpdecker/jsdiff/pull/786) | Keep filenames intact when a Git rename or copy contains a Unicode line or paragraph separator. | [24 Git cases](https://github.com/Drfrostys/Drfrostys/tree/main/git-paths) · [Full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51820048177/job/160204647673) |
 | [KalkuNet #36](https://github.com/pingtux/kalkunet-core/pull/36) | Parse SRT and WebVTT, shift cue times and measure reading speed. A letter and its combining mark count as one character. | [Types, tests and build](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183435620) |
 | [subtitle.js #104](https://github.com/gsantiago/subtitle.js/pull/104) | Preserve elapsed hours so that a 25-hour timestamp formats as `25:00:00,000` and parses back correctly. | [Regression and full suite](https://github.com/Drfrostys/Drfrostys/actions/runs/51813411718/job/160183436127) |
