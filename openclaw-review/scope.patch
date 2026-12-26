@@ -1,0 +1,130 @@
+diff --git a/docs/web/dashboards.md b/docs/web/dashboards.md
+index e890c78..b99b0e5 100644
+--- a/docs/web/dashboards.md
++++ b/docs/web/dashboards.md
+@@ -41,6 +41,12 @@ menu to open this session with the current dashboard view, for everyone. A perso
+ **Focus** or **Restore split** choice takes precedence. A link with
+ `?dashboard=expanded` opens the dashboard fullscreen for that visit only.
+ 
++To open the session in Chat by default again, close the Dashboard panel. In the
++session menu, choose **View → Open in Chat by default** on desktop or
++**Advanced → Open in Chat by default** on a phone. This changes the opening view
++for everyone and keeps the saved dashboard layout. Closing the panel alone only
++changes your view.
++
+ ## Build a dashboard by asking
+ 
+ For text, metrics, tables, charts, or links, ask for a **native report**. The agent
+diff --git a/ui/src/i18n/locales/en.ts b/ui/src/i18n/locales/en.ts
+index e9ef148..cf1ac3e 100644
+--- a/ui/src/i18n/locales/en.ts
++++ b/ui/src/i18n/locales/en.ts
+@@ -1754,6 +1754,8 @@ const startupEnglish = {
+       restore: "Restore split",
+       useViewAsDefault: "Use current view as default",
+       openInChatByDefault: "Open in Chat by default",
++      sharedOpeningView: "Default for everyone",
++      chatIsDefault: "Chat is the default view",
+       currentViewIsDefault: "This is the default view",
+       defaultViewDescription:
+         "Used when anyone opens this session. Personal layout choices still apply.",
+diff --git a/ui/src/pages/chat/chat-pane-board.ts b/ui/src/pages/chat/chat-pane-board.ts
+index 0614214..27b7965 100644
+--- a/ui/src/pages/chat/chat-pane-board.ts
++++ b/ui/src/pages/chat/chat-pane-board.ts
+@@ -120,13 +120,15 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+     const view = sidebarDashboardPresentation(layout) ?? "chat";
+     const description = t("chat.sidePanel.defaultViewDescription");
+     if (this.isOpeningView(row, view)) {
+-      if (view === "chat") {
++      if (view === "chat" && row.boardFace !== "chat") {
+         return undefined;
+       }
+       return {
+-        id: "dashboard-default",
++        id: view === "chat" ? "chat-default" : "dashboard-default",
+         kind: "status" as const,
+-        label: t("chat.sidePanel.currentViewIsDefault"),
++        label: t(
++          view === "chat" ? "chat.sidePanel.chatIsDefault" : "chat.sidePanel.currentViewIsDefault",
++        ),
+         description,
+       };
+     }
+diff --git a/ui/src/pages/chat/components/chat-header-session-menu-content.tsx b/ui/src/pages/chat/components/chat-header-session-menu-content.tsx
+index 5fa7fd8..92c9316 100644
+--- a/ui/src/pages/chat/components/chat-header-session-menu-content.tsx
++++ b/ui/src/pages/chat/components/chat-header-session-menu-content.tsx
+@@ -321,6 +321,7 @@ export function ChatHeaderSessionMenuContent(inputs: HeaderMenuContentProps) {
+     content(id, <div class="session-menu__separator" role="separator" />);
+   const paletteDivider = separator("palette-divider");
+   const boardDivider = separator("board-divider");
++  const sharedViewDivider = separator("shared-view-divider");
+   const viewDivider = separator("view-divider");
+   const primaryDivider = separator("primary-divider");
+   const organizationDivider = separator("organization-divider");
+@@ -388,9 +389,12 @@ export function ChatHeaderSessionMenuContent(inputs: HeaderMenuContentProps) {
+         closeOnSelect: false,
+       })),
+       ...bubbleOptions(),
++      ...(props.preferencesBrowserOnly ? [browserOnlyInfo] : []),
++      ...(viewActions().some((item) => item.id === "layout:chat-default")
++        ? [sharedViewDivider]
++        : []),
+       ...viewActions(),
+       ...(props.viewContent ? [content("native-header-actions", props.viewContent)] : []),
+-      ...(props.preferencesBrowserOnly ? [browserOnlyInfo] : []),
+     ];
+   }
+   function groupItems(viewName: "view" | "sharing" | "versions"): readonly MenuEntry[] {
+diff --git a/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx b/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
+index 652b29f..1457980 100644
+--- a/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
++++ b/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
+@@ -310,6 +310,8 @@ export function createMobileHeaderSessionMenu(options: {
+           entry.id !== "back-divider" &&
+           entry.id !== "groups-search",
+       );
++  const chatDefault = () =>
++    options.viewOptions().filter((entry) => entry.id === "layout:chat-default");
+   const select = (item: MenuItem) => {
+     const closeBeforeAction = item.id === "open-command-palette" || item.id === "layout:close-pane";
+     if (closeBeforeAction) {
+@@ -419,13 +421,20 @@ export function createMobileHeaderSessionMenu(options: {
+                           "view:tool-calls",
+                           "view:commentary",
+                           "view:speech-bubbles",
+-                          "layout:chat-default",
+                         ].includes(entry.id),
+                       )}
+                     select={select}
+                   />
+                 </div>
+               </section>
++              <Show when={chatDefault().length > 0}>
++                <section>
++                  <h3>{t("chat.sidePanel.sharedOpeningView")}</h3>
++                  <div class="session-actions-page__group">
++                    <PageEntries entries={chatDefault()} select={select} />
++                  </div>
++                </section>
++              </Show>
+               <section>
+                 <h3>{t("sessionsView.session")}</h3>
+                 <div class="session-actions-page__group">
+diff --git a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
+index d52ec25..cd2e1e9 100644
+--- a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
++++ b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
+@@ -543,6 +543,11 @@ describe("dashboard shared default in the native Dashboard menu", () => {
+     h.state.sidebarLayout = openDashboardPresentation(h.state.sidebarLayout, "expanded");
+     if (reason === "chat already default") {
+       h.state.sidebarLayout = closeSlot(h.state.sidebarLayout, "dashboard");
++      expect(h.layoutDefault()).toMatchObject({
++        kind: "status",
++        label: t("chat.sidePanel.chatIsDefault"),
++      });
++      expect(h.layoutDefault()).not.toHaveProperty("onActivate");
+     }
+     if (reason === "disconnected") {
+       h.state.connected = false;

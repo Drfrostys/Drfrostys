@@ -1,0 +1,97 @@
+name: Check shared Chat defaults on an isolated Gateway
+on:
+  push:
+    paths:
+      - 'openclaw-review/**'
+      - '.github/workflows/openclaw-recheck.yml'
+permissions:
+  contents: read
+concurrency:
+  group: shared-view-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  opening-view:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      GOMAXPROCS: '3'
+      NODE_OPTIONS: --max-old-space-size=8192
+      GOMEMLIMIT: 7GiB
+      OPENCLAW_UI_E2E_SKIP_PRODUCTION_ARTIFACT: '1'
+    defaults:
+      run:
+        working-directory: app
+        shell: bash ../openclaw-review/check.sh {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: openclaw-review
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Drfrostys/openclaw
+          ref: 3370389bee199de5f90dddd9a2b6f4ce7d0a67ff
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Apply the review changes and install locked dependencies
+        id: ready
+        run: |
+          git apply --check ../openclaw-review/scope.patch
+          git apply ../openclaw-review/scope.patch
+          git diff --check
+          npm install --global pnpm@12.15.0 --no-audit --no-fund
+          pnpm install --frozen-lockfile
+      - name: Check defaults, translations, formatting and lint
+        run: |
+          pnpm --dir ui test src/pages/chat/dashboard-presentation-defaults.test.ts --project unit --maxWorkers=1
+          pnpm ui:i18n:verify
+          files=(ui/src/i18n/locales/en.ts ui/src/pages/chat/{chat-pane-board.ts,chat-pane-header.ts,components/chat-header-session-menu-{mobile,content}.tsx,dashboard-presentation-defaults.test{,-support}.ts})
+          pnpm exec oxfmt --check "${files[@]}"
+          pnpm exec oxlint "${files[@]}"
+      - name: Install test browsers
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        id: browsers
+        run: |
+          node --import ./scripts/tsx.mjs scripts/ensure-playwright-chromium.mts
+          pnpm --dir ui exec playwright install --with-deps webkit
+      - name: Build the Gateway from the reviewed checkout
+        id: server
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          VITEST=1 node scripts/run-node.mjs --help
+          test -f dist/index.js
+      - name: Build the patched Control UI
+        id: ui
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm ui:build
+      - name: Verify a real write, retry and fresh context navigation
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && steps.ui.outcome == 'success' }}
+        id: live
+        run: |
+          mkdir -p "$RUNNER_TEMP/session-view"
+          path=ui/src/e2e/session-opening-view.real-gateway.e2e.test.ts
+          cp ../openclaw-review/live.ts "$path"
+          config=test/vitest/vitest.ui-e2e.config.ts
+          trap 'rm -f "$path"; git restore -- "$config"' EXIT
+          sed -i '/"ui\/src\/e2e\/chat-completed-assistant.real-gateway.e2e.test.ts",/a\  "ui/src/e2e/session-opening-view.real-gateway.e2e.test.ts",' "$config"
+          pnpm test:ui:e2e "$path" --maxWorkers=1
+      - name: Save only synthetic session frames
+        if: ${{ !cancelled() && steps.live.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: session-view
+          path: ${{ runner.temp }}/session-view/*.png
+          if-no-files-found: error
+      - name: Exercise the Dashboard browser test file
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm test:ui:e2e ui/src/e2e/dashboard-presentation-defaults.e2e.test.ts --maxWorkers=1
+      - name: Check UI types and diff
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          pnpm tsgo:ui
+          git diff --check
