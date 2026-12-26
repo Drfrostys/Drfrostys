@@ -119,7 +119,13 @@ async function check(mode, count) {
   let runs = 0;
   for (const mode of ['fail', 'abort', 'reject', 'ok', 'ok-deflate']) {
     for (const count of [1, 2, 8, 128]) {
-      await check(mode, count);
+      try {
+        await check(mode, count);
+      } catch (err) {
+        const message = String(err.message).split('\n').slice(0, 5).join(' ');
+        console.error(`::error::${mode} with ${count} writes on ${process.version} - ${message}`);
+        throw err;
+      }
       runs++;
     }
     console.log(mode, 'OK for 1, 2, 8 and 128 writes');

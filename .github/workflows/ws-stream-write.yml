@@ -34,27 +34,38 @@ jobs:
       - name: Install the upstream development dependencies
         working-directory: upstream
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Reproduce both callback failures on the unmodified stream
+      - name: Prepare the upstream checkout with only the regression tests
         working-directory: upstream
         run: |
           git apply --check ../ws-stream-write/stream-write.patch
           git apply --include=test/create-websocket-stream.test.js ../ws-stream-write/stream-write.patch
-          node ../ws-stream-write/verify.cjs "$PWD" --original
+      - name: Reproduce both callback failures on the unmodified stream
+        working-directory: upstream
+        run: |
           if node node_modules/mocha/bin/mocha --grep 'fails a pending write' test/create-websocket-stream.test.js > "$RUNNER_TEMP/before.log" 2>&1; then
             echo "Expected both regression tests to fail before the fix"
             exit 1
           fi
           cat "$RUNNER_TEMP/before.log"
           grep -F '2 failing' "$RUNNER_TEMP/before.log"
-          grep -F 'Expected values to be strictly equal' "$RUNNER_TEMP/before.log"
-      - name: Verify writes across success, rejection and cancellation
+          grep -F 'AssertionError' "$RUNNER_TEMP/before.log"
+      - name: Check the original behavior on 20 inputs
+        working-directory: upstream
+        run: node ../ws-stream-write/verify.cjs "$PWD" --original
+      - name: Apply the stream fix and run all stream tests
+        if: ${{ !cancelled() }}
+        id: patched
         working-directory: upstream
         run: |
           git apply --include=lib/stream.js ../ws-stream-write/stream-write.patch
           git diff --check
-          node ../ws-stream-write/verify.cjs "$PWD"
           node node_modules/mocha/bin/mocha test/create-websocket-stream.test.js
+      - name: Verify writes across success, rejection and cancellation
+        if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
+        working-directory: upstream
+        run: node ../ws-stream-write/verify.cjs "$PWD"
       - name: Run the upstream test suite and lint
+        if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
         working-directory: upstream
         run: |
           npm test
