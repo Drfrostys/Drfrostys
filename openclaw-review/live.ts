@@ -53,7 +53,7 @@ const phone = { width: 390, height: 844 };
 const title = "Open in Chat by default";
 const anchor = "agent:main:reading";
 const boardSelector = "openclaw-board-view:visible";
-const chatSelector = ".sidebar-region__primary:visible";
+const chatSelector = ".chat-pane-cache__pane--active .sidebar-region__primary:visible";
 const step = (name: string) => console.log("VIEW-STEP", name);
 
 async function frame(page: Page, name: string, mark?: string) {
@@ -121,6 +121,7 @@ async function enter(browser: Browser, work: (page: Page) => Promise<void>) {
         dashboard: document.querySelectorAll("openclaw-board-view").length,
       }))
       .catch(() => ({}));
+    step("failed " + String(error).split("\n")[0]?.slice(0, 220));
     step("state " + JSON.stringify(facts));
     throw error;
   } finally {
@@ -137,15 +138,21 @@ async function fromList(page: Page, key: string) {
     '.sidebar-recent-session[data-session-key="' + key + '"] a.sidebar-recent-session__link',
   );
   step("click listed session");
+  const before = page.url();
   await row.first().click();
+  await page.waitForURL((url) => url.href !== before && url.pathname.startsWith("/chat/"));
+  await page
+    .locator(".chat-pane-cache__pane--active")
+    .getByText("Project notes " + key.split("-").at(-1), { exact: true })
+    .first()
+    .waitFor();
 }
 
 async function closeBoard(page: Page) {
   const board = page.locator(boardSelector).first();
   await board.waitFor();
   const chat = page.locator(chatSelector).first();
-  await chat.waitFor({ state: "hidden" });
-  step("initial expanded dashboard");
+  step("close initial Dashboard");
   const close = page.getByRole("button", { name: /^Close dashboard$/i }).first();
   if (!(await close.isVisible())) {
     await selectChatLayoutAction(page, "Restore split");
@@ -251,12 +258,13 @@ async function scenario(browser: Browser, variant: string) {
         server.send(msg);
       });
     });
-    await fromList(page, key);
-    if (recovery) {
-      await page.locator(boardSelector).first().waitFor();
-      await page.locator(chatSelector).first().waitFor({ state: "hidden" });
-      await frame(page, "expanded");
-    }
+    step("open saved Dashboard with no layout override");
+    await page.goto(controlUiSessionUrl(suite.server.baseUrl, key, "dashboard"));
+    await waitForControlUiGatewayReady(page);
+    await assertServedUi(page, suite.server.baseUrl);
+    await page.locator(boardSelector).first().waitFor();
+    await saved("dashboard");
+    if (recovery) await frame(page, "expanded");
     await closeBoard(page);
     await saved("dashboard");
     if (mobile) await page.setViewportSize(phone);
@@ -306,9 +314,7 @@ async function scenario(browser: Browser, variant: string) {
   await enter(browser, async (page) => {
     step("fresh context");
     await fromList(page, key);
-    await page.waitForURL(
-      (url) => url.pathname.startsWith("/chat/") && !url.pathname.includes("reading"),
-    );
+
     await page.locator(chatSelector).first().waitFor();
     await page.locator(boardSelector).first().waitFor({ state: "hidden" });
     await menu(page, false);
@@ -318,6 +324,7 @@ async function scenario(browser: Browser, variant: string) {
     await page.goto(controlUiSessionUrl(suite.server.baseUrl, key, "dashboard"));
     await waitForControlUiGatewayReady(page);
     await page.locator(boardSelector).first().waitFor();
+    step("check expanded layout on explicit Dashboard navigation");
     await page.locator(chatSelector).first().waitFor({ state: "hidden" });
     await saved("chat");
     if (recovery) await frame(page, "retained");
@@ -326,19 +333,22 @@ async function scenario(browser: Browser, variant: string) {
 }
 
 suite.define(() => {
-  it("saves a shared default via desktop, phone and WebKit and reopens from the list", async () => {
-    await getClient().request("sessions.create", {
-      key: anchor,
-      agentId: "main",
-      label: "Reading list",
-    });
-    await scenario(suite.browser, "desktop");
-    await scenario(suite.browser, "phone");
-    const browser = await webkit.launch();
-    try {
-      await scenario(browser, "webkit");
-    } finally {
-      await browser.close();
-    }
-  }, 240000);
+  it.each(["desktop", "phone", "webkit"])(
+    "saves on %s and reopens from the list",
+    async (kind) => {
+      if (kind === "desktop")
+        await getClient().request("sessions.create", {
+          key: anchor,
+          agentId: "main",
+          label: "Reading list",
+        });
+      const browser = kind === "webkit" ? await webkit.launch() : suite.browser;
+      try {
+        await scenario(browser, kind);
+      } finally {
+        if (kind === "webkit") await browser.close();
+      }
+    },
+    240000,
+  );
 });

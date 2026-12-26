@@ -59,12 +59,24 @@ jobs:
         run: |
           node --import ./scripts/tsx.mjs scripts/ensure-playwright-chromium.mts
           pnpm --dir ui exec playwright install --with-deps webkit
+      - name: Look for the same Gateway build
+        id: gateway-cache
+        uses: actions/cache/restore@v5
+        with:
+          key: gateway-ubuntu24-node24-3370389bee199de5f90dddd9a2b6f4ce7d0a67ff
+          path: app/dist
       - name: Build the Gateway from the reviewed checkout
         id: server
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: |
-          VITEST=1 node scripts/run-node.mjs --help
+          if [[ ! -f dist/index.js ]]; then VITEST=1 node scripts/run-node.mjs --help; fi
           test -f dist/index.js
+      - name: Save compiled Gateway files for the pinned checkout only
+        if: ${{ steps.gateway-cache.outputs.cache-hit != 'true' && steps.server.outcome == 'success' }}
+        uses: actions/cache/save@v5
+        with:
+          key: gateway-ubuntu24-node24-3370389bee199de5f90dddd9a2b6f4ce7d0a67ff
+          path: app/dist
       - name: Build the patched Control UI
         id: ui
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
