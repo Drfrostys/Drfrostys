@@ -1,0 +1,61 @@
+name: Check ws writes during connection setup
+on:
+  push:
+    paths:
+      - 'ws-stream-write/**'
+      - '.github/workflows/ws-stream-write.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: websockets/ws
+          ref: a68e1a73fc736713ca268894ffab8a78e6ad3a33
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Install the upstream development dependencies
+        working-directory: upstream
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Reproduce both callback failures on the unmodified stream
+        working-directory: upstream
+        run: |
+          git apply --check ../ws-stream-write/stream-write.patch
+          git apply --include=test/create-websocket-stream.test.js ../ws-stream-write/stream-write.patch
+          node ../ws-stream-write/verify.cjs "$PWD" --original
+          if node node_modules/mocha/bin/mocha --grep 'fails a pending write' test/create-websocket-stream.test.js > "$RUNNER_TEMP/before.log" 2>&1; then
+            echo "Expected both regression tests to fail before the fix"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/before.log"
+          grep -F '2 failing' "$RUNNER_TEMP/before.log"
+          grep -F 'Expected values to be strictly equal' "$RUNNER_TEMP/before.log"
+      - name: Verify writes across success, rejection and cancellation
+        working-directory: upstream
+        run: |
+          git apply --include=lib/stream.js ../ws-stream-write/stream-write.patch
+          git diff --check
+          node ../ws-stream-write/verify.cjs "$PWD"
+          node node_modules/mocha/bin/mocha test/create-websocket-stream.test.js
+      - name: Run the upstream test suite and lint
+        working-directory: upstream
+        run: |
+          npm test
+          npm run lint
