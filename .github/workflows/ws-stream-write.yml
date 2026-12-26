@@ -39,34 +39,52 @@ jobs:
         run: |
           git apply --check ../ws-stream-write/stream-write.patch
           git apply --include=test/create-websocket-stream.test.js ../ws-stream-write/stream-write.patch
-      - name: Reproduce both callback failures on the unmodified stream
-        working-directory: upstream
-        run: |
-          if node node_modules/mocha/bin/mocha --grep 'fails a pending write' test/create-websocket-stream.test.js > "$RUNNER_TEMP/before.log" 2>&1; then
-            echo "Expected both regression tests to fail before the fix"
-            exit 1
-          fi
-          cat "$RUNNER_TEMP/before.log"
-          grep -F '2 failing' "$RUNNER_TEMP/before.log"
-          grep -F 'AssertionError' "$RUNNER_TEMP/before.log"
       - name: Check the original behavior on 20 inputs
         working-directory: upstream
         run: node ../ws-stream-write/verify.cjs "$PWD" --original
-      - name: Apply the stream fix and run all stream tests
+      - name: Reproduce both callback failures
+        if: ${{ !cancelled() }}
+        working-directory: upstream
+        run: |
+          node -v
+          if node node_modules/mocha/bin/_mocha --grep 'fails a pending write' test/create-websocket-stream.test.js > "$RUNNER_TEMP/before.log" 2>&1; then
+            echo "::error::Expected both regression tests to fail before the fix"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/before.log"
+          if ! grep -Fq '2 failing' "$RUNNER_TEMP/before.log" || ! grep -Fq 'AssertionError' "$RUNNER_TEMP/before.log"; then
+            echo "::error::Baseline $(head -c 950 "$RUNNER_TEMP/before.log" | tr '\n' ' ')"
+            exit 1
+          fi
+      - name: Apply the stream fix
         if: ${{ !cancelled() }}
         id: patched
         working-directory: upstream
         run: |
           git apply --include=lib/stream.js ../ws-stream-write/stream-write.patch
           git diff --check
-          node node_modules/mocha/bin/mocha test/create-websocket-stream.test.js
       - name: Verify writes across success, rejection and cancellation
         if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
         working-directory: upstream
         run: node ../ws-stream-write/verify.cjs "$PWD"
+      - name: Run all stream tests
+        if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
+        working-directory: upstream
+        run: |
+          if ! node node_modules/mocha/bin/_mocha --reporter dot test/create-websocket-stream.test.js > "$RUNNER_TEMP/stream.log" 2>&1; then
+            echo "::error::Stream tests $(head -c 1100 "$RUNNER_TEMP/stream.log" | tr '\n' ' ')"
+            cat "$RUNNER_TEMP/stream.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/stream.log"
       - name: Run the upstream test suite and lint
         if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
         working-directory: upstream
         run: |
-          npm test
+          if ! npm test > "$RUNNER_TEMP/test.log" 2>&1; then
+            echo "::error::Tests $(grep -E 'Error|failing|Cannot find|^  [0-9]+\)' "$RUNNER_TEMP/test.log" | tail -10 | head -c 900 | tr '\n' ' ')"
+            cat "$RUNNER_TEMP/test.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/test.log"
           npm run lint
