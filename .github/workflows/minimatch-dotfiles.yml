@@ -1,0 +1,62 @@
+name: Check minimatch dotfile alternatives
+on:
+  push:
+    paths:
+      - 'minimatch-dotfiles/**'
+      - '.github/workflows/minimatch-dotfiles.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dotfiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: isaacs/minimatch
+          ref: f9fa038ab9da94fba08017f5ea036b969fd8b804
+          persist-credentials: false
+          path: upstream
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Install the locked build and test tools
+        working-directory: upstream
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Reproduce three failing tests on the upstream code
+        working-directory: upstream
+        run: |
+          git apply --check ../minimatch-dotfiles/minimatch-dotfiles.patch
+          git apply --include=test/optimization-level-2.ts ../minimatch-dotfiles/minimatch-dotfiles.patch
+          if node node_modules/ubqtest/cli.js test/optimization-level-2.ts > "$RUNNER_TEMP/before.log" 2>&1; then
+            echo "::error::Expected the three regression tests to fail on unmodified minimatch"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/before.log"
+          grep -F '3 failed, 97 passed' "$RUNNER_TEMP/before.log"
+      - name: Check the fix with the same tests
+        working-directory: upstream
+        run: |
+          git apply --include=src/index.ts ../minimatch-dotfiles/minimatch-dotfiles.patch
+          git diff --check
+          node node_modules/ubqtest/cli.js test/optimization-level-2.ts
+      - name: Build and run the full test, coverage, lint and format checks
+        working-directory: upstream
+        run: |
+          git diff --binary > "$RUNNER_TEMP/expected.patch"
+          npm run build
+          npm test
+          node node_modules/ubqtest/cli.js check
+          git diff --binary > "$RUNNER_TEMP/actual.patch"
+          diff -u "$RUNNER_TEMP/expected.patch" "$RUNNER_TEMP/actual.patch"

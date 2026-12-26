@@ -1,0 +1,92 @@
+diff --git a/src/index.ts b/src/index.ts
+index 41bd370bb746271b6a2134d73c51257ec9b55806..68f9cbfbc619c8cccec7f70f9573b22a7b36a9df 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1769,7 +1769,6 @@ export class Minimatch {
+     // either way.
+     if (!stars.size || rows.length * stars.size > 100_000) return rows
+ 
+-    const { dot } = this.options
+     return rows.filter(parts => {
+       for (const s of stars.values()) {
+         if (s[s.length - 1]! >= parts.length) continue
+@@ -1779,14 +1778,7 @@ export class Minimatch {
+         for (const i of s) {
+           const p = parts[i]!
+           if (p === '*') continue
+-          // `*` never matches `.` or `..`, even with `dot`
+-          if (
+-            !p ||
+-            p === '**' ||
+-            p === '.' ||
+-            p === '..' ||
+-            (!dot && p.startsWith('.'))
+-          ) {
++          if (!this.#starCovers(p)) {
+             ok = false
+             break
+           }
+@@ -1799,6 +1791,22 @@ export class Minimatch {
+     })
+   }
+ 
++  // An alternative like @(.env|.npmrc) can match a dotfile even
++  // though it doesn't start with a dot. Only drop it if we know
++  // that * can match every name it matches.
++  #starCovers(p: string) {
++    if (!p || p === '**') return false
++    if (!this.#form && !p.includes('.')) return true
++    // Escapes, classes, extglobs and normalization can hide a
++    // leading dot. Ordinary wildcards like *.js cannot.
++    if (this.#form || /[\\[(]/.test(p)) {
++      const lit = literal(p, !!this.options.noext)
++      if (lit === undefined) return false
++      p = this.#norm(lit)
++    }
++    return walkable(p, !!this.options.dot)
++  }
++
+   parseNegate() {
+     if (this.nonegate) return
+ 
+diff --git a/test/optimization-level-2.ts b/test/optimization-level-2.ts
+index c04410bc86951ff758e2a7a20253074fac5d2c56..4a19c8072e685132509c55b0d7ecda207ed326bb 100644
+--- a/test/optimization-level-2.ts
++++ b/test/optimization-level-2.ts
+@@ -98,3 +98,36 @@ test('* does not cover a . or .. row, even with dot', () => {
+     assert.equal(m.match(f), true, p)
+   }
+ })
++
++test('* does not cover a dotfile named in an extglob', () => {
++  const m = new Minimatch('src/{*,@(.env|.npmrc)}', { optimizationLevel })
++  assert.equal(m.match('src/.env'), true)
++  assert.equal(m.match('src/.npmrc'), true)
++  assert.equal(m.match('src/.other'), false)
++  assert.equal(m.match('src/index.js'), true)
++})
++
++test('* does not cover explicit dots in an extglob with dot set', () => {
++  const m = new Minimatch('{*,@(.|..)}/a', {
++    dot: true,
++    optimizationLevel,
++  })
++  assert.equal(m.match('./a'), true)
++  assert.equal(m.match('../a'), true)
++})
++
++test('* does not cover a literal that normalizes to a dotfile', () => {
++  const m = new Minimatch('src/{*,．env}', {
++    normalize: 'NFKC',
++    optimizationLevel,
++  })
++  assert.equal(m.match('src/.env'), true)
++})
++
++test('* still covers ordinary wildcards and, with dot, dotfiles', () => {
++  const m = new Minimatch('src/{*,*.js,.env}', {
++    dot: true,
++    optimizationLevel,
++  })
++  assert.deepEqual(m.globParts, [['src', '*']])
++})
