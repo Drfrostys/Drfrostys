@@ -47,7 +47,9 @@ jobs:
         working-directory: upstream
         run: |
           node -v
-          if node node_modules/mocha/bin/_mocha --grep 'fails a pending write' test/create-websocket-stream.test.js > "$RUNNER_TEMP/before.log" 2>&1; then
+          # The project's nyc wrapper also works on Node 26, where invoking
+          # the Mocha 8 CLI directly fails to load yargs/yargs.
+          if npm test -- --grep 'fails a pending write' > "$RUNNER_TEMP/before.log" 2>&1; then
             echo "::error::Expected both regression tests to fail before the fix"
             exit 1
           fi
@@ -67,24 +69,14 @@ jobs:
         if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
         working-directory: upstream
         run: node ../ws-stream-write/verify.cjs "$PWD"
-      - name: Run all stream tests
+      - name: Run upstream tests, coverage and lint
         if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
         working-directory: upstream
         run: |
-          if ! node node_modules/mocha/bin/_mocha --reporter dot test/create-websocket-stream.test.js > "$RUNNER_TEMP/stream.log" 2>&1; then
-            echo "::error::Stream tests $(head -c 1100 "$RUNNER_TEMP/stream.log" | tr '\n' ' ')"
-            cat "$RUNNER_TEMP/stream.log"
-            exit 1
-          fi
-          cat "$RUNNER_TEMP/stream.log"
-      - name: Run the upstream test suite and lint
-        if: ${{ !cancelled() && steps.patched.outcome == 'success' }}
-        working-directory: upstream
-        run: |
-          if ! npm test > "$RUNNER_TEMP/test.log" 2>&1; then
-            echo "::error::Tests $(grep -E 'Error|failing|Cannot find|^  [0-9]+\)' "$RUNNER_TEMP/test.log" | tail -10 | head -c 900 | tr '\n' ' ')"
-            cat "$RUNNER_TEMP/test.log"
-            exit 1
-          fi
-          cat "$RUNNER_TEMP/test.log"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/test.log"
+          grep -E '[1-9][0-9]+ passing' "$RUNNER_TEMP/test.log"
+          echo "::notice::$(grep -E '[0-9]+ passing' "$RUNNER_TEMP/test.log" | tail -1) on $(node -v)"
+          grep -F 'fails a pending write when the handshake fails' "$RUNNER_TEMP/test.log"
+          grep -F 'fails a pending write when the handshake is aborted' "$RUNNER_TEMP/test.log"
           npm run lint
