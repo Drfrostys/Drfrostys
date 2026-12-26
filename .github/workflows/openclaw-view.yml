@@ -85,12 +85,28 @@ jobs:
       - name: Format and lint touched sources
         if: "${{ !cancelled() && steps.install.outcome == 'success' }}"
         run: |
-          mapfile -t files < <(git diff --name-only -- 'ui/src/*.ts')
+          mapfile -t files < <(git diff --name-only -- 'ui/src/*.ts' 'ui/src/*.tsx')
+          test "${#files[@]}" -eq 6
           pnpm exec oxfmt --check "${files[@]}"
           pnpm exec oxlint "${files[@]}"
       - name: Capture and exercise patched session menu
         if: "${{ !cancelled() && steps.chromium.outcome == 'success' }}"
-        run: bash ../openclaw-view/browser.sh after
+        run: |
+          bash ../openclaw-view/browser.sh after
+          python3 - "$RUNNER_TEMP/view-proof" <<'PYTHON'
+          import struct, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          for width, height in ((1440, 900), (390, 844)):
+              for phase in ("before", "after"):
+                  kinds = ("marked", "menu", "saved") if phase == "after" else ("marked", "menu")
+                  for kind in kinds:
+                      path = root / f"{phase}-{width}-{kind}.png"
+                      image = path.read_bytes()
+                      assert image[:8] == bytes.fromhex("89504e470d0a1a0a"), path
+                      assert struct.unpack(">II", image[16:24]) == (width, height), path
+                      assert 33 <= len(image) <= 5_000_000, path
+          PYTHON
       - name: Collect synthetic menu screenshots
         if: "${{ !cancelled() && steps.chromium.outcome == 'success' }}"
         uses: actions/upload-artifact@v6
