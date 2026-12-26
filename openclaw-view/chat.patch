@@ -1,8 +1,8 @@
 diff --git a/ui/src/i18n/locales/en.ts b/ui/src/i18n/locales/en.ts
-index 454f7bf..b76d594 100644
+index 454f7bf..e9ef148 100644
 --- a/ui/src/i18n/locales/en.ts
 +++ b/ui/src/i18n/locales/en.ts
-@@ -1753,13 +1753,14 @@ const startupEnglish = {
+@@ -1753,13 +1753,15 @@ const startupEnglish = {
        expandPanel: "Expand {panel}",
        restore: "Restore split",
        useViewAsDefault: "Use current view as default",
@@ -12,35 +12,36 @@ index 454f7bf..b76d594 100644
 -        "Used when anyone opens this dashboard. Personal layout choices still apply.",
 +        "Used when anyone opens this session. Personal layout choices still apply.",
        savingDefault: "Saving default…",
--      defaultSaved: "Dashboard default saved for future opens.",
+       defaultSaved: "Dashboard default saved for future opens.",
 -      defaultSaveFailed: "Couldn’t save the dashboard default. Check the connection and try again.",
 -      defaultSaveError: "OpenClaw couldn’t confirm the dashboard default was saved.",
-+      defaultSaved: "Default view saved for future opens.",
++      chatDefaultSaved: "This session will open in Chat by default.",
 +      defaultSaveFailed: "Couldn’t save the default view. Check the connection and try again.",
 +      defaultSaveError: "OpenClaw couldn’t confirm the default view was saved.",
        swap: "Swap {main} and {side}",
        panelPosition: "Panel position",
        dockLeft: "Move side panel left",
 diff --git a/ui/src/pages/chat/chat-pane-board.ts b/ui/src/pages/chat/chat-pane-board.ts
-index f02ca44..5e54017 100644
+index f02ca44..256d41b 100644
 --- a/ui/src/pages/chat/chat-pane-board.ts
 +++ b/ui/src/pages/chat/chat-pane-board.ts
-@@ -59,6 +59,14 @@ import {
+@@ -59,6 +59,15 @@ import {
    type SidebarLayout,
  } from "./sidebar-layout.ts";
  
 +type OpeningView = "chat" | "split" | "expanded";
 +
 +function openingViewPatch(view: OpeningView) {
-+  return view === "chat"
-+    ? ({ boardFace: "chat" } as const)
-+    : ({ boardFace: "dashboard", boardPresentation: view } as const);
++  if (view === "chat") {
++    return { boardFace: "chat" } as const;
++  }
++  return { boardFace: "dashboard", boardPresentation: view } as const;
 +}
 +
  export abstract class ChatPaneBoard extends ChatPaneHistory {
    boardView: HTMLElementTagNameMap["openclaw-board-view"] | null = null;
    private nullBoardProvider: { cacheKey: string; provider: BoardProvider } | undefined;
-@@ -74,7 +82,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -74,7 +83,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
      ]);
    }
  
@@ -49,7 +50,7 @@ index f02ca44..5e54017 100644
      return Boolean(
        this.state?.connected &&
        row.sessionId &&
-@@ -86,15 +94,18 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -86,15 +95,18 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        }) &&
        readSessionMethodAccess(this.context.gateway.snapshot, {
          method: "sessions.patch",
@@ -71,7 +72,7 @@ index f02ca44..5e54017 100644
      );
    }
  
-@@ -102,40 +113,46 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -102,40 +114,48 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
      row: GatewaySessionRow | undefined,
      layout: SidebarLayout | undefined,
    ) {
@@ -88,6 +89,7 @@ index f02ca44..5e54017 100644
 +        return undefined;
 +      }
        return {
++        id: "dashboard-default",
          kind: "status" as const,
          label: t("chat.sidePanel.currentViewIsDefault"),
          description,
@@ -104,6 +106,7 @@ index f02ca44..5e54017 100644
 +      view === "chat" ? "chat.sidePanel.openInChatByDefault" : "chat.sidePanel.useViewAsDefault";
      return {
 -      label: t(saving ? "chat.sidePanel.savingDefault" : "chat.sidePanel.useViewAsDefault"),
++      id: view === "chat" ? "chat-default" : "dashboard-default",
 +      label: t(saving ? "chat.sidePanel.savingDefault" : label),
        description,
        disabled: saving,
@@ -126,7 +129,7 @@ index f02ca44..5e54017 100644
        : undefined;
      if (
        !scope ||
-@@ -143,9 +160,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -143,9 +163,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        currentRow.key !== row.key ||
        currentRow.sessionId !== row.sessionId ||
        this.resolveBoardConversation().agentId !== agentId ||
@@ -140,7 +143,7 @@ index f02ca44..5e54017 100644
        this.dashboardPresentation.defaultWrite?.owner === this.dashboardDefaultWriteOwner
      ) {
        return;
-@@ -156,7 +174,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -156,7 +177,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        row.key,
        row.sessionId,
        agentId,
@@ -149,7 +152,7 @@ index f02ca44..5e54017 100644
      ]);
      this.dashboardPresentation.defaultWrite = operation;
      const isCurrent = () =>
-@@ -166,14 +184,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -166,14 +187,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        this.dashboardDefaultWriteOwner === operation.owner &&
        selectedChatSessionRow(scope.state)?.sessionId === row.sessionId;
      try {
@@ -168,8 +171,53 @@ index f02ca44..5e54017 100644
        if (!isCurrent()) {
          return;
        }
+@@ -183,7 +200,9 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       scope.state.clearDashboardDefaultError(noticeKey);
+       showToast({
+         severity: "success",
+-        message: t("chat.sidePanel.defaultSaved"),
++        message: t(
++          view === "chat" ? "chat.sidePanel.chatDefaultSaved" : "chat.sidePanel.defaultSaved",
++        ),
+         anchor: this.element,
+       });
+     } catch (error) {
+diff --git a/ui/src/pages/chat/chat-pane-header.ts b/ui/src/pages/chat/chat-pane-header.ts
+index 9a75afc..4614773 100644
+--- a/ui/src/pages/chat/chat-pane-header.ts
++++ b/ui/src/pages/chat/chat-pane-header.ts
+@@ -355,7 +355,7 @@ export abstract class ChatPaneHeader extends ChatPaneDiscussion {
+     const defaultAction =
+       !catalog && this.dashboardDefaultMenuAction(row, this.state?.sidebarLayout);
+     const layoutMenuActions: HeaderMenuQuickAction[] = defaultAction
+-      ? [{ id: "dashboard-default", icon: "check", ...defaultAction }]
++      ? [{ icon: "check", ...defaultAction }]
+       : [];
+     const placement = resolveChatPanePlacement({
+       gatewaySnapshot: this.context.gateway.snapshot,
+diff --git a/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx b/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
+index c829024..652b29f 100644
+--- a/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
++++ b/ui/src/pages/chat/components/chat-header-session-menu-mobile.tsx
+@@ -91,7 +91,7 @@ export function createHeaderMenuPresentation(
+       return {
+         viewActions: phone
+           ? layout.allActions
+-          : layout.actions.filter((x) => x.id === "close-pane"),
++          : layout.actions.filter((x) => x.id === "close-pane" || x.id === "chat-default"),
+         viewContent: phone ? headerActions : undefined,
+         versions:
+           phone || h.catalog
+@@ -419,6 +419,7 @@ export function createMobileHeaderSessionMenu(options: {
+                           "view:tool-calls",
+                           "view:commentary",
+                           "view:speech-bubbles",
++                          "layout:chat-default",
+                         ].includes(entry.id),
+                       )}
+                     select={select}
 diff --git a/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts b/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
-index e3c2e4f..1980ca9 100644
+index e3c2e4f..ea49124 100644
 --- a/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
 +++ b/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
 @@ -145,8 +145,8 @@ export function createDashboardHarness(
@@ -188,7 +236,7 @@ index e3c2e4f..1980ca9 100644
        state.sidebarLayout,
      );
 +  const layoutDefault = () =>
-+    renderHeader().header.layoutMenuActions?.find((action) => action.id === "dashboard-default");
++    renderHeader().header.layoutMenuActions?.find((action) => action.id === "chat-default");
 +  const header = async () => {
 +    const presentation = renderHeader();
      pane.configureHeaderPanelPresentation({
@@ -203,7 +251,7 @@ index e3c2e4f..1980ca9 100644
        patchReply = promise;
      },
 diff --git a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
-index 991ca90..5ff43ae 100644
+index 991ca90..d52ec25 100644
 --- a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
 +++ b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
 @@ -525,7 +525,7 @@ describe("dashboard shared default in the native Dashboard menu", () => {
@@ -265,7 +313,7 @@ index 991ca90..5ff43ae 100644
 +    expect(h.state.sidebarLayout).toEqual(layout);
 +    expect(showToast).toHaveBeenCalledWith({
 +      severity: "success",
-+      message: t("chat.sidePanel.defaultSaved"),
++      message: t("chat.sidePanel.chatDefaultSaved"),
 +      anchor: h.pane.element,
 +    });
 +  });
