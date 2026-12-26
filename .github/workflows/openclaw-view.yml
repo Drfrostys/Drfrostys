@@ -57,7 +57,7 @@ jobs:
             echo "::error::The original behavior no longer reproduces"
             exit 1
           fi
-          tail -60 "$RUNNER_TEMP/before.log"
+          tail -60 "$RUNNER_TEMP/before.log" | sed 's/^/original | /'
           if ! grep -q 'Error: Expected the Layout menu to offer opening in Chat' "$RUNNER_TEMP/before.log"; then
             echo "::error::Unexpected baseline failure. $(tail -40 "$RUNNER_TEMP/before.log" | tr '\n' ' ' | cut -c1-2400)"
             exit 1
@@ -79,19 +79,13 @@ jobs:
         if: "${{ !cancelled() && steps.install.outcome == 'success' }}"
         run: |
           pnpm ui:i18n:baseline
+          test "$(git diff --name-only | wc -l)" -eq 6
           git diff --stat
           pnpm ui:i18n:verify
       - name: Format and lint touched sources
         if: "${{ !cancelled() && steps.install.outcome == 'success' }}"
         run: |
           mapfile -t files < <(git diff --name-only -- 'ui/src/*.ts')
-          git diff > "$RUNNER_TEMP/original.patch"
-          pnpm exec oxfmt --write "${files[@]}"
-          git diff > "$RUNNER_TEMP/formatted.patch"
-          if ! cmp -s "$RUNNER_TEMP/original.patch" "$RUNNER_TEMP/formatted.patch"; then
-            diff -U2 "$RUNNER_TEMP/original.patch" "$RUNNER_TEMP/formatted.patch" | head -40 || true
-            echo "::warning::Formatter adjustments $(diff -U2 "$RUNNER_TEMP/original.patch" "$RUNNER_TEMP/formatted.patch" | head -50 | tr '\n' ' ' | cut -c1-2300)"
-          fi
           pnpm exec oxfmt --check "${files[@]}"
           pnpm exec oxlint "${files[@]}"
       - name: Capture and exercise patched session menu

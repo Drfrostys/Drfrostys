@@ -14,4 +14,6 @@ marker='suite.define(() => {'
 assert orig.count(marker)==1
 path.write_text(orig.replace(marker,marker+'\n'+Path('../openclaw-view/browser-case.ts').read_text()))
 PY
-node scripts/run-vitest.mjs run --config test/vitest/vitest.ui-e2e.config.ts --configLoader runner "$path" -t 'checks the opening view menu' --maxWorkers=1
+options=()
+if [[ $VIEW_PROOF == before ]]; then options+=(-t "checks the opening view menu"); fi
+node scripts/run-vitest.mjs run --config test/vitest/vitest.ui-e2e.config.ts --configLoader runner "$path" "${options[@]}" --maxWorkers=1

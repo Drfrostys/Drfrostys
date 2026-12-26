@@ -20,8 +20,40 @@
           const { copyFile } = await import("node:fs/promises");
           const name = phase + "-" + width + "-" + state + ".png";
           const path = suite.artifactDir + "/" + name;
-          await page.screenshot({ path, animations: "disabled" });
+          const image = await page.screenshot({ path, animations: "disabled" });
           await copyFile(path, process.env.RUNNER_TEMP + "/view-proof/" + name);
+          if (state !== "menu") return;
+          const { rasterizeProofAnnotations } = await import("../test-helpers/proof-annotations.ts");
+          const { writeFile } = await import("node:fs/promises");
+          const targets = phase === "before"
+            ? (mobile ? page.locator(".session-actions-page--advanced .session-actions-page__group:visible").first() : page.locator('[data-value^="view:"]:visible'))
+            : page.getByText("Open in Chat by default", {exact:false}).filter({visible:true}).first();
+          const boxes = await targets.evaluateAll(nodes => nodes.map(node => {
+            const control = node.closest("button") || node;
+            const { x, y, right, bottom } = control.getBoundingClientRect();
+            return {x, y, right, bottom};
+          }));
+          expect(boxes.length).toBeGreaterThan(0);
+          const viewport = page.viewportSize()!;
+          const x = Math.max(3, Math.min(...boxes.map(b => b.x)) - 3);
+          const y = Math.max(3, Math.min(...boxes.map(b => b.y)) - 3);
+          const right = Math.min(viewport.width - 3, Math.max(...boxes.map(b => b.right)) + 3);
+          const bottom = Math.min(viewport.height - 3, Math.max(...boxes.map(b => b.bottom)) + 3);
+          const labelAt = {
+            x: mobile ? 18 : (x >= 305 ? x - 290 : Math.min(right + 12, viewport.width - 275)),
+            y: mobile ? (y >= 96 ? y - 83 : Math.min(viewport.height - 90, bottom + 12)) : Math.min(viewport.height - 90, y)
+          };
+          const marked = await rasterizeProofAnnotations(suite.browser,{
+            viewport, scale:await page.evaluate(()=>devicePixelRatio), image,
+            annotations:[{
+              kind:"outline",rect:{x,y,width:right-x,height:bottom-y},
+              labelAt, text:phase === "before" ? "No Chat default" : "Restore Chat",
+              color:phase === "before" ? "#DC5728" : "#00746E",
+            }]
+          });
+          const markedName = name.replace("-menu.png","-marked.png");
+          await writeFile(suite.artifactDir + "/" + markedName,marked);
+          await writeFile(process.env.RUNNER_TEMP + "/view-proof/" + markedName,marked);
         };
         let step = "open chat";
         try {

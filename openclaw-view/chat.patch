@@ -22,7 +22,7 @@ index 454f7bf..e9ef148 100644
        panelPosition: "Panel position",
        dockLeft: "Move side panel left",
 diff --git a/ui/src/pages/chat/chat-pane-board.ts b/ui/src/pages/chat/chat-pane-board.ts
-index f02ca44..256d41b 100644
+index f02ca44..0614214 100644
 --- a/ui/src/pages/chat/chat-pane-board.ts
 +++ b/ui/src/pages/chat/chat-pane-board.ts
 @@ -59,6 +59,15 @@ import {
@@ -129,7 +129,7 @@ index f02ca44..256d41b 100644
        : undefined;
      if (
        !scope ||
-@@ -143,9 +163,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -143,21 +163,16 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        currentRow.key !== row.key ||
        currentRow.sessionId !== row.sessionId ||
        this.resolveBoardConversation().agentId !== agentId ||
@@ -143,16 +143,20 @@ index f02ca44..256d41b 100644
        this.dashboardPresentation.defaultWrite?.owner === this.dashboardDefaultWriteOwner
      ) {
        return;
-@@ -156,7 +177,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
-       row.key,
-       row.sessionId,
-       agentId,
+     }
+     const operation = { owner: this.dashboardDefaultWriteOwner };
+-    const noticeKey = JSON.stringify([
+-      scope.generation,
+-      row.key,
+-      row.sessionId,
+-      agentId,
 -      presentation,
-+      view,
-     ]);
+-    ]);
++    const noticeKey = JSON.stringify([scope.generation, row.key, row.sessionId, agentId, view]);
      this.dashboardPresentation.defaultWrite = operation;
      const isCurrent = () =>
-@@ -166,14 +187,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       this.ownsHeaderOutcomeScope(scope) &&
+@@ -166,14 +181,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        this.dashboardDefaultWriteOwner === operation.owner &&
        selectedChatSessionRow(scope.state)?.sessionId === row.sessionId;
      try {
@@ -171,7 +175,7 @@ index f02ca44..256d41b 100644
        if (!isCurrent()) {
          return;
        }
-@@ -183,7 +200,9 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+@@ -183,7 +194,9 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
        scope.state.clearDashboardDefaultError(noticeKey);
        showToast({
          severity: "success",
