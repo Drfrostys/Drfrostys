@@ -338,11 +338,16 @@ async function scenario(browser: Browser, variant: string) {
     await menu(page, false);
     await page.locator('[data-menu-status="chat-default"]:visible').first().waitFor();
     if (recovery) await frame(page, "reopened");
-    step("explicit dashboard");
+    await saved("chat");
+  });
+  // A Chat visit can persist a personal split layout. Use a viewer without that
+  // preference to verify the shared presentation, with no URL layout override.
+  await enter(browser, async (page) => {
+    step("explicit dashboard in a third context " + variant);
     await page.goto(controlUiSessionUrl(suite.server.baseUrl, key, "dashboard"));
     await waitForControlUiGatewayReady(page);
     await page.locator(boardSelector).first().waitFor();
-    step("check expanded layout on explicit Dashboard navigation");
+    step("check expanded layout on explicit Dashboard navigation " + variant);
     await page.locator(chatSelector).first().waitFor({ state: "hidden" });
     await saved("chat");
     if (recovery) await frame(page, "retained");
