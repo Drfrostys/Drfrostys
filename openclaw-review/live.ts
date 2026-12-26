@@ -141,9 +141,13 @@ async function fromList(page: Page, key: string) {
   const before = page.url();
   await row.first().click();
   await page.waitForURL((url) => url.href !== before && url.pathname.startsWith("/chat/"));
-  await page
-    .locator(".chat-pane-cache__pane--active")
-    .getByText("Project notes " + key.split("-").at(-1), { exact: true })
+  step("verify target session");
+  const label = "Project notes " + key.split("-").at(-1);
+  const active = page.locator(".chat-pane-cache__pane--active");
+  await active
+    .getByText(label, { exact: true })
+    .or(active.locator('[aria-label*="' + label + '"]'))
+    .filter({ visible: true })
     .first()
     .waitFor();
 }
@@ -330,6 +334,7 @@ async function scenario(browser: Browser, variant: string) {
 
     await page.locator(chatSelector).first().waitFor();
     await page.locator(boardSelector).first().waitFor({ state: "hidden" });
+    step("check saved status");
     await menu(page, false);
     await page.locator('[data-menu-status="chat-default"]:visible').first().waitFor();
     if (recovery) await frame(page, "reopened");
