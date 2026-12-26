@@ -152,11 +152,17 @@ async function closeBoard(page: Page) {
   const board = page.locator(boardSelector).first();
   await board.waitFor();
   const chat = page.locator(chatSelector).first();
+  await chat.waitFor({ state: "hidden" });
   step("close initial Dashboard");
   const close = page.getByRole("button", { name: /^Close dashboard$/i }).first();
   if (!(await close.isVisible())) {
+    step("restore split from expanded Dashboard");
     await selectChatLayoutAction(page, "Restore split");
     await chat.waitFor();
+    if (!(await close.isVisible())) {
+      step("swap Dashboard into side tab");
+      await selectChatLayoutAction(page, "Swap Chat and Dashboard");
+    }
   }
   step("close dashboard");
   await close.click();
@@ -267,13 +273,20 @@ async function scenario(browser: Browser, variant: string) {
     if (recovery) await frame(page, "expanded");
     await closeBoard(page);
     await saved("dashboard");
-    if (mobile) await page.setViewportSize(phone);
+    if (mobile) {
+      await page.setViewportSize(phone);
+      await page.locator(".agent-chat__header--mobile:visible").first().waitFor();
+    }
     let item = await action(page, mobile);
     expect(writes).toBe(0);
     if (variant !== "webkit") await frame(page, variant, "Shared setting");
     else await frame(page, variant);
     await item.click();
     if (recovery) {
+      await page
+        .getByRole("menuitem", { name: "View", exact: true })
+        .first()
+        .waitFor({ state: "hidden" });
       step("pending save");
       await expect.poll(() => typeof refuse).toBe("function");
       await menu(page, false);
