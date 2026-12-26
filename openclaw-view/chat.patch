@@ -1,0 +1,275 @@
+diff --git a/ui/src/i18n/locales/en.ts b/ui/src/i18n/locales/en.ts
+index 454f7bf..b76d594 100644
+--- a/ui/src/i18n/locales/en.ts
++++ b/ui/src/i18n/locales/en.ts
+@@ -1753,13 +1753,14 @@ const startupEnglish = {
+       expandPanel: "Expand {panel}",
+       restore: "Restore split",
+       useViewAsDefault: "Use current view as default",
++      openInChatByDefault: "Open in Chat by default",
+       currentViewIsDefault: "This is the default view",
+       defaultViewDescription:
+-        "Used when anyone opens this dashboard. Personal layout choices still apply.",
++        "Used when anyone opens this session. Personal layout choices still apply.",
+       savingDefault: "Saving default…",
+-      defaultSaved: "Dashboard default saved for future opens.",
+-      defaultSaveFailed: "Couldn’t save the dashboard default. Check the connection and try again.",
+-      defaultSaveError: "OpenClaw couldn’t confirm the dashboard default was saved.",
++      defaultSaved: "Default view saved for future opens.",
++      defaultSaveFailed: "Couldn’t save the default view. Check the connection and try again.",
++      defaultSaveError: "OpenClaw couldn’t confirm the default view was saved.",
+       swap: "Swap {main} and {side}",
+       panelPosition: "Panel position",
+       dockLeft: "Move side panel left",
+diff --git a/ui/src/pages/chat/chat-pane-board.ts b/ui/src/pages/chat/chat-pane-board.ts
+index f02ca44..5e54017 100644
+--- a/ui/src/pages/chat/chat-pane-board.ts
++++ b/ui/src/pages/chat/chat-pane-board.ts
+@@ -59,6 +59,14 @@ import {
+   type SidebarLayout,
+ } from "./sidebar-layout.ts";
+ 
++type OpeningView = "chat" | "split" | "expanded";
++
++function openingViewPatch(view: OpeningView) {
++  return view === "chat"
++    ? ({ boardFace: "chat" } as const)
++    : ({ boardFace: "dashboard", boardPresentation: view } as const);
++}
++
+ export abstract class ChatPaneBoard extends ChatPaneHistory {
+   boardView: HTMLElementTagNameMap["openclaw-board-view"] | null = null;
+   private nullBoardProvider: { cacheKey: string; provider: BoardProvider } | undefined;
+@@ -74,7 +82,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+     ]);
+   }
+ 
+-  private canSaveDashboardDefault(row: GatewaySessionRow): boolean {
++  private canSaveDashboardDefault(row: GatewaySessionRow, view: OpeningView): boolean {
+     return Boolean(
+       this.state?.connected &&
+       row.sessionId &&
+@@ -86,15 +94,18 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       }) &&
+       readSessionMethodAccess(this.context.gateway.snapshot, {
+         method: "sessions.patch",
+-        params: { key: row.key, boardFace: "dashboard", boardPresentation: "split" },
++        params: { key: row.key, ...openingViewPatch(view) },
+       }).allowed,
+     );
+   }
+ 
+-  private isDashboardDefault(row: GatewaySessionRow, presentation: "split" | "expanded"): boolean {
++  private isOpeningView(row: GatewaySessionRow, view: OpeningView): boolean {
++    if (view === "chat") {
++      return resolveSessionPreferredFace(row) === "chat";
++    }
+     return (
+       resolveSessionPreferredFace(row) === "dashboard" &&
+-      presentation === (row.boardPresentation ?? "split")
++      view === (row.boardPresentation ?? "split")
+     );
+   }
+ 
+@@ -102,40 +113,46 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+     row: GatewaySessionRow | undefined,
+     layout: SidebarLayout | undefined,
+   ) {
+-    const presentation = layout ? sidebarDashboardPresentation(layout) : undefined;
+-    if (!row?.sessionId || !this.state?.connected || !presentation) {
++    if (!row?.sessionId || !this.state?.connected || !layout) {
+       return undefined;
+     }
++    const view = sidebarDashboardPresentation(layout) ?? "chat";
+     const description = t("chat.sidePanel.defaultViewDescription");
+-    if (this.isDashboardDefault(row, presentation)) {
++    if (this.isOpeningView(row, view)) {
++      if (view === "chat") {
++        return undefined;
++      }
+       return {
+         kind: "status" as const,
+         label: t("chat.sidePanel.currentViewIsDefault"),
+         description,
+       };
+     }
+-    if (!this.canSaveDashboardDefault(row)) {
++    if (!this.canSaveDashboardDefault(row, view)) {
+       return undefined;
+     }
+     const saving =
+       this.dashboardPresentation.defaultWrite?.owner === this.dashboardDefaultWriteOwner;
+     const agentId = this.resolveBoardConversation().agentId;
++    const label =
++      view === "chat" ? "chat.sidePanel.openInChatByDefault" : "chat.sidePanel.useViewAsDefault";
+     return {
+-      label: t(saving ? "chat.sidePanel.savingDefault" : "chat.sidePanel.useViewAsDefault"),
++      label: t(saving ? "chat.sidePanel.savingDefault" : label),
+       description,
+       disabled: saving,
+-      onActivate: () => void this.saveDashboardDefault(row, agentId),
++      onActivate: () => void this.saveDashboardDefault(row, agentId, view),
+     };
+   }
+ 
+   protected async saveDashboardDefault(
+     row: GatewaySessionRow,
+     agentId: string | undefined,
++    requestedView?: OpeningView,
+   ): Promise<void> {
+     const scope = this.captureConnectionScope();
+     const currentRow = this.state ? selectedChatSessionRow(this.state) : undefined;
+-    const presentation = this.state
+-      ? sidebarDashboardPresentation(this.state.sidebarLayout)
++    const view = this.state
++      ? (sidebarDashboardPresentation(this.state.sidebarLayout) ?? "chat")
+       : undefined;
+     if (
+       !scope ||
+@@ -143,9 +160,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       currentRow.key !== row.key ||
+       currentRow.sessionId !== row.sessionId ||
+       this.resolveBoardConversation().agentId !== agentId ||
+-      !presentation ||
+-      !this.canSaveDashboardDefault(currentRow) ||
+-      this.isDashboardDefault(currentRow, presentation) ||
++      !view ||
++      (requestedView !== undefined && requestedView !== view) ||
++      !this.canSaveDashboardDefault(currentRow, view) ||
++      this.isOpeningView(currentRow, view) ||
+       this.dashboardPresentation.defaultWrite?.owner === this.dashboardDefaultWriteOwner
+     ) {
+       return;
+@@ -156,7 +174,7 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       row.key,
+       row.sessionId,
+       agentId,
+-      presentation,
++      view,
+     ]);
+     this.dashboardPresentation.defaultWrite = operation;
+     const isCurrent = () =>
+@@ -166,14 +184,10 @@ export abstract class ChatPaneBoard extends ChatPaneHistory {
+       this.dashboardDefaultWriteOwner === operation.owner &&
+       selectedChatSessionRow(scope.state)?.sessionId === row.sessionId;
+     try {
+-      const result = await scope.sessions.patch(
+-        row.key,
+-        { boardFace: "dashboard", boardPresentation: presentation },
+-        {
+-          agentId,
+-          expectedSessionId: row.sessionId,
+-        },
+-      );
++      const result = await scope.sessions.patch(row.key, openingViewPatch(view), {
++        agentId,
++        expectedSessionId: row.sessionId,
++      });
+       if (!isCurrent()) {
+         return;
+       }
+diff --git a/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts b/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
+index e3c2e4f..1980ca9 100644
+--- a/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
++++ b/ui/src/pages/chat/dashboard-presentation-defaults.test-support.ts
+@@ -145,8 +145,8 @@ export function createDashboardHarness(
+     expect(column).toBeDefined();
+     pane.commitSidebarPanelResize(state.sidebarLayout, column!.id, 620);
+   };
+-  const header = async () => {
+-    const presentation = pane.renderPaneHeader(
++  const renderHeader = () =>
++    pane.renderPaneHeader(
+       createPaneHeaderWorkspaceFixture(state),
+       state.sessionsResult?.sessions[0],
+       false,
+@@ -155,6 +155,10 @@ export function createDashboardHarness(
+       null,
+       state.sidebarLayout,
+     );
++  const layoutDefault = () =>
++    renderHeader().header.layoutMenuActions?.find((action) => action.id === "dashboard-default");
++  const header = async () => {
++    const presentation = renderHeader();
+     pane.configureHeaderPanelPresentation({
+       nativeHeader: presentation.header,
+       headerDetails: undefined,
+@@ -199,6 +203,7 @@ export function createDashboardHarness(
+     saved,
+     resize,
+     header,
++    layoutDefault,
+     setPatchReply: (promise: Promise<SessionsPatchResult>) => {
+       patchReply = promise;
+     },
+diff --git a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
+index 991ca90..5ff43ae 100644
+--- a/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
++++ b/ui/src/pages/chat/dashboard-presentation-defaults.test.ts
+@@ -525,7 +525,7 @@ describe("dashboard shared default in the native Dashboard menu", () => {
+   it.each([
+     "read only",
+     "restricted viewer",
+-    "not shown",
++    "chat already default",
+     "disconnected",
+     "missing session id",
+   ] as const)("does not offer a shared default for %s", async (reason) => {
+@@ -533,6 +533,7 @@ describe("dashboard shared default in the native Dashboard menu", () => {
+       scopes: reason === "read only" ? ["operator.read"] : undefined,
+       row: session({
+         boardPresentation: "split",
++        boardFace: reason === "chat already default" ? "chat" : "dashboard",
+         ...(reason === "restricted viewer"
+           ? { visibility: "read-only", sharingRole: "viewer" }
+           : {}),
+@@ -540,7 +541,7 @@ describe("dashboard shared default in the native Dashboard menu", () => {
+       }),
+     });
+     h.state.sidebarLayout = openDashboardPresentation(h.state.sidebarLayout, "expanded");
+-    if (reason === "not shown") {
++    if (reason === "chat already default") {
+       h.state.sidebarLayout = closeSlot(h.state.sidebarLayout, "dashboard");
+     }
+     if (reason === "disconnected") {
+@@ -551,6 +552,40 @@ describe("dashboard shared default in the native Dashboard menu", () => {
+     expect(menu.querySelector(defaultStatus)).toBeNull();
+   });
+ 
++  it("can make Chat the default after closing Dashboard without changing its presentation", async () => {
++    const h = createDashboardHarness({ row: session({ boardPresentation: "expanded" }) });
++    h.sync();
++    h.state.sidebarLayout = closeSlot(h.state.sidebarLayout, "dashboard");
++    const layout = structuredClone(h.state.sidebarLayout);
++    const action = h.layoutDefault();
++    if (!action || action.kind === "status") {
++      throw new Error("Expected the Layout menu to offer opening in Chat");
++    }
++    expect(action.label).toBe(t("chat.sidePanel.openInChatByDefault"));
++    const patch = vi.spyOn(h.sessions, "patch");
++    const save = vi.spyOn(h.pane, "saveDashboardDefault");
++    const reply = pendingSave(h);
++    void action.onActivate();
++    expect(patch).toHaveBeenCalledExactlyOnceWith(
++      key,
++      { boardFace: "chat" },
++      { agentId: "main", expectedSessionId: "dashboard-session" },
++    );
++    reply.resolve({
++      ok: true,
++      key,
++      path: "(multiple)",
++      entry: { sessionId: "dashboard-session", updatedAt: 20, boardFace: "chat" },
++    });
++    await save.mock.results[0]?.value;
++    expect(h.state.sidebarLayout).toEqual(layout);
++    expect(showToast).toHaveBeenCalledWith({
++      severity: "success",
++      message: t("chat.sidePanel.defaultSaved"),
++      anchor: h.pane.element,
++    });
++  });
++
+   it("saves the opening face when presentation already matches, without rearranging or duplicate writes", async () => {
+     const h = createDashboardHarness({
+       row: session({ boardFace: undefined, boardPresentation: "expanded" }),
